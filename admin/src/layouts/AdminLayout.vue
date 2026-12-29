@@ -36,6 +36,8 @@ async function logout() {
           <el-menu-item index="/players">{{ t("nav.players") }}</el-menu-item>
           <el-menu-item index="/tickets">{{ t("nav.tickets") }}</el-menu-item>
         </template>
+        <el-menu-item index="/settings">{{ t("nav.settings") }}</el-menu-item>
+        <el-menu-item v-if="auth.hasRole('OPERATOR')" index="/system">{{ t("nav.system") }}</el-menu-item>
         <template v-if="auth.hasRole('SUPER_ADMIN')">
           <el-menu-item index="/admins">{{ t("nav.admins") }}</el-menu-item>
           <el-menu-item index="/audit-logs">{{ t("nav.auditLogs") }}</el-menu-item>

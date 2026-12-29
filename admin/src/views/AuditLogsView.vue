@@ -15,6 +15,11 @@ const ACTIONS: AuditAction[] = [
   "PLAYER_UPDATE",
   "PLAYER_KICK",
   "PLAYER_ADJUST_POINTS",
+  "SETTINGS_UPDATE",
+  "MAINTENANCE_UPDATE",
+  "ANNOUNCEMENT_CREATE",
+  "ANNOUNCEMENT_UPDATE",
+  "ANNOUNCEMENT_DELETE",
 ];
 
 const { t, te, locale } = useI18n();
@@ -106,7 +111,7 @@ function detailValue(key: string, value: unknown) {
   if (key === "role" && typeof value === "string" && te(`role.${value}`)) return t(`role.${value}`);
   if (key === "enabled" && typeof value === "boolean") return value ? t("admins.enabled") : t("admins.disabled");
   if (key === "passwordReset") return t("audit.yes");
-  if ((key === "disabled" || key === "kicked") && typeof value === "boolean") return value ? t("audit.yes") : t("audit.no");
+  if ((key === "disabled" || key === "kicked" || key === "enabled" || key === "pinned") && typeof value === "boolean") return value ? t("audit.yes") : t("audit.no");
   if (key === "amount" && typeof value === "number") return formatSigned(value, locale.value);
   return typeof value === "string" ? value : JSON.stringify(value);
 }
