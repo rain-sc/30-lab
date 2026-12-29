@@ -110,6 +110,23 @@ class AdminPlayerServiceIntegrationTest {
     }
 
     @Test
+    void resettingPasswordKicksAndOnlyTheNewPasswordWorks() {
+        // 註冊就登入了：重設時會踢掉這個 session
+        assertThat(playerService.resetPassword(aliceId, "brand-new-pass")).isTrue();
+        assertThat(playerService.detail(aliceId).online()).isFalse();
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("alice_01", PASSWORD)))
+                .isInstanceOf(BusinessException.class).extracting("errorCode").isEqualTo(ErrorCode.BAD_CREDENTIALS);
+        authService.login(new LoginRequest("alice_01", "brand-new-pass"));
+
+        // 沒登入時重設：kicked = false
+        playerService.kick(aliceId);
+        assertThat(playerService.resetPassword(aliceId, "another-pass-1")).isFalse();
+        assertThatThrownBy(() -> playerService.resetPassword("000000000000000000000000", "another-pass-1"))
+                .isInstanceOf(BusinessException.class).extracting("errorCode").isEqualTo(ErrorCode.NOT_FOUND);
+    }
+
+    @Test
     void kickReportsWhetherSomeoneWasOnline() {
         // 註冊成功就直接登入了：第一次踢掉的是註冊時的 session
         assertThat(playerService.kick(aliceId)).isTrue();

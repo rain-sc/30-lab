@@ -64,6 +64,11 @@ public class AdminPlayerService {
         return authService.kick(userId);
     }
 
+    /** 重設密碼並踢下線；回傳有沒有踢掉一個登入中的 session */
+    public boolean resetPassword(String userId, String newPassword) {
+        return authService.resetPassword(userId, newPassword);
+    }
+
     public AdjustPointsResponse adjust(String userId, AdjustPointsRequest req) {
         require(userId);
         WalletTransaction tx;

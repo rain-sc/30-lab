@@ -6,6 +6,7 @@ import com.thirtylab.admin.dto.AdjustPointsResponse;
 import com.thirtylab.admin.dto.AdminPlayerDetailResponse;
 import com.thirtylab.admin.dto.AdminPlayerResponse;
 import com.thirtylab.admin.dto.AdminWalletTransactionResponse;
+import com.thirtylab.admin.dto.ResetPlayerPasswordRequest;
 import com.thirtylab.admin.dto.UpdatePlayerRequest;
 import com.thirtylab.admin.model.AuditAction;
 import com.thirtylab.admin.service.AdminPlayerService;
@@ -59,6 +60,13 @@ public class AdminPlayerController {
     @Operation(summary = "踢下線（刪掉 session，玩家下一個請求是 40100）；data.kicked = 有沒有真的踢掉一個登入中的 session")
     public Result<Map<String, Boolean>> kick(@PathVariable String id) {
         return Result.ok(Map.of("kicked", playerService.kick(id)));
+    }
+
+    @PostMapping("/{id}/password")
+    @Audited(action = AuditAction.PLAYER_RESET_PASSWORD, target = "#id", detail = "#req.auditDetail()")
+    @Operation(summary = "重設玩家密碼（8–64 個字元）並踢下線，玩家要用新密碼重新登入；data.kicked = 有沒有踢掉一個登入中的 session")
+    public Result<Map<String, Boolean>> resetPassword(@PathVariable String id, @Valid @RequestBody ResetPlayerPasswordRequest req) {
+        return Result.ok(Map.of("kicked", playerService.resetPassword(id, req.password())));
     }
 
     @PostMapping("/{id}/adjustments")

@@ -11,6 +11,8 @@ public enum AuditAction {
     PLAYER_KICK,
     /** 手動調整玩家積分 */
     PLAYER_ADJUST_POINTS,
+    /** 後台重設玩家密碼（detail 只記有重設，不記密碼） */
+    PLAYER_RESET_PASSWORD,
     /** 遊戲設定存成新版本 */
     SETTINGS_UPDATE,
     MAINTENANCE_UPDATE,

@@ -16,6 +16,12 @@
 
 ---
 
+## 2026-12-29（後端：後台重設玩家密碼）
+- 【新增】`POST /api/admin/players/{id}/password`（`OPERATOR` 以上）：body `{ password }`（8–64 字元），重設後把玩家踢下線，回 `{ kicked }`；已匯出 `openapi.json`
+- 新的審計動作 `PLAYER_RESET_PASSWORD`（detail 只有 `passwordReset: true`）
+- 遊戲端不受影響（被踢下線的玩家下一個請求是 `40100`，跟踢下線一樣）
+- 【已完成】（後台前端，同一天）玩家詳情頁的「重設密碼」
+
 ## 2026-12-29（後端：機器人玩家搬進後台）
 - 【新增】`GET` / `PUT /api/admin/bots`（`SUPER_ADMIN`）：開始 / 停止、數量 1～100、這期進度、最近動態；細節見 [docs/admin.md](admin.md)「機器人玩家」；已匯出 `openapi.json`
 - 【修改】`GET /api/admin/players` 多了 `bot` 篩選、回應多了 `bot`；儀表板 `summary` / `trend`、`/reports/daily`、`/exports/daily-report` 多了 `excludeBots`

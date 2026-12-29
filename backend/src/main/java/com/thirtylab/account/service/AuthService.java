@@ -131,6 +131,17 @@ public class AuthService {
         return true;
     }
 
+    /**
+     * 後台重設玩家密碼：存新的雜湊，並把玩家踢下線（舊的 session 不能再用，要用新密碼重新登入）。
+     * 回傳有沒有踢掉一個登入中的 session；找不到玩家是 40400。密碼不回傳、不寫日誌。
+     */
+    public boolean resetPassword(String userId, String newPassword) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+        return kick(userId);
+    }
+
     public UserResponse me(String userId) {
         return userRepository.findById(userId)
                 .map(UserResponse::from)

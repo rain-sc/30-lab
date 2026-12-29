@@ -220,6 +220,7 @@
 | GET | `/api/admin/players/{id}` | | `AdminPlayerDetailResponse` | `40400` |
 | PATCH | `/api/admin/players/{id}` | `{ disabled: boolean }` | `AdminPlayerResponse` | `40001`、`40400` |
 | POST | `/api/admin/players/{id}/kick` | 無 | `{ kicked: boolean }`（本來就沒登入是 `false`，不算錯） | `40400` |
+| POST | `/api/admin/players/{id}/password` | `{ password }`（8–64 字元） | `{ kicked: boolean }` | `40001`、`40400` |
 | POST | `/api/admin/players/{id}/adjustments` | `{ amount, reason, requestId }` | `{ balance, transaction }` | `40001`、`40000`（`amount` 是 0）、`40400`、`40902` 積分不足、`40906` 重送 |
 | GET | `/api/admin/players/{id}/transactions` | `page`、`size` | `PageResult<AdminWalletTransactionResponse>`（含 `note`） | `40400` |
 | GET | `/api/admin/tickets` | `userId`、`drawNo`、`status`、`betType`、`page`、`size` | `PageResult<AdminTicketResponse>`，依下注時間由新到舊，**不含** `lines` / `results` | `40001`（列舉值錯） |
@@ -241,6 +242,7 @@
 
 - **搜尋**：`keyword` 比對帳號**開頭**（存的是小寫）、暱稱**包含**（不分大小寫），或剛好是完整的使用者 id；特殊字元當一般文字（後端會跳脫正規表示式）
 - **停用**（`disabled: true`）：同時踢下線；被停用的人用正確密碼登入是 `40103`（跟管理員停用同一個碼，`ErrorCode.ACCOUNT_DISABLED`），密碼錯還是 `40101`。重新啟用後就能登入。**不能刪除玩家**
+- **重設密碼**（2026-12-29 加入）：存新的密碼雜湊並**踢下線**，玩家要用新密碼重新登入；審計 `PLAYER_RESET_PASSWORD` 只記 `{ passwordReset: true }`，密碼不回傳、不寫日誌（request 的 `toString` 也遮掉）。後台不能新增玩家（玩家自己在遊戲端註冊）
 - **踢下線**：刪掉 Redis 的 session，玩家下一個請求是 `40100`；另外推 WebSocket `/user/queue/session` 的 `{ type: "KICKED" }`（遊戲端目前會略過）
 - **調整積分**：寫一筆 `ADJUSTMENT` 流水，`amount` 正數加、負數扣（絕對值最多 1,000,000），扣到不夠是 `40902`；`reason` 1–100 字，存在流水的 `note`，**玩家自己的流水 API 不回傳**。`requestId` 是前端每次開啟調整視窗產生的 UUID，存成流水的 `refId`（跟 `type` 有唯一索引）：雙擊、網路重送都只會調整一次，第二次是 `40906`
 - **審計動作**：`PLAYER_UPDATE`（`detail: { disabled }`）、`PLAYER_KICK`（`{ kicked }`）、`PLAYER_ADJUST_POINTS`（`{ amount, reason }`）
