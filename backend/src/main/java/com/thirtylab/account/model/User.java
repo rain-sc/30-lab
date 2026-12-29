@@ -26,6 +26,11 @@ public class User {
 
   private String nickname;
 
+  /** 被後台停用：不能登入。舊資料沒有這個欄位，讀出來是 false；查詢「啟用中」要用 ne(true)，不要用 is(false) */
+  private boolean disabled;
+
+  private Instant disabledAt;
+
   @CreatedDate
   private Instant  createdAt;
 

@@ -32,6 +32,9 @@ public class WalletTransaction {
 
     private String refId;
 
+    /** 備註：後台調整積分的原因（其他種類是 null；不回傳給玩家） */
+    private String note;
+
     @CreatedDate
     private Instant createdAt;
 }

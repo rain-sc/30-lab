@@ -20,6 +20,9 @@ import java.util.List;
 @CompoundIndex(name = "userId_createdAt", def = "{'userId': 1, 'createdAt': -1}")
 @CompoundIndex(name = "drawNo_status", def = "{'drawNo': 1, 'status': 1}")
 @CompoundIndex(name = "userId_status_settledAt", def = "{'userId': 1, 'status': 1, 'settledAt': -1}")
+// 後台的注單查詢：不帶條件或只帶狀態時依下注時間排序
+@CompoundIndex(name = "status_createdAt", def = "{'status': 1, 'createdAt': -1}")
+@CompoundIndex(name = "createdAt", def = "{'createdAt': -1}")
 public class Ticket {
 
     @Id

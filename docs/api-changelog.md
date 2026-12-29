@@ -16,6 +16,17 @@
 
 ---
 
+## 2026-12-29（後端階段 C：玩家管理、注單查詢）
+- 【新增】後台 `/api/admin/players/**`（搜尋、詳情、停用、踢下線、調整積分、流水）、`/api/admin/tickets/**`（查詢、詳情），都要 `OPERATOR` 以上，細節見 [docs/admin.md](admin.md)「階段 C」；已匯出 `openapi.json`
+- 【修改】`DashboardSummaryResponse` 多了 `adjustment`（手動調整的淨額）
+- 【修改】錯誤碼 `40103` 的名字從 `ADMIN_DISABLED` 改成 `ACCOUNT_DISABLED`（代碼不變），**玩家被停用時登入也會收到 `40103`**
+- 新的錯誤碼 `40906` 這筆積分調整已經送出過（後台）
+- 【待前端】（遊戲端）兩件小事，不做也不會壞：
+  1. `ApiErrors` 加 `40103`：「這個帳號已被停用」/ "This account has been disabled"（被停用的玩家登入時顯示；現在會顯示成未知錯誤）
+  2. 積分紀錄的 `type` 多了 `ADJUSTMENT`（後台手動調整），`Wallet.type` 的 select 加一項「系統調整」/ "Adjustment"（現在會落到 `other {其他}`）
+  - 可選：被後台踢下線時，WebSocket `/user/queue/session` 會收到 `{ type: "KICKED" }`；現在 `SessionGuard` 會略過它，玩家下一個請求收到 `40100` 才會導去登入頁
+- 【已完成】（後台前端，同一天）玩家管理（搜尋、詳情、停用 / 啟用、踢下線、調整積分、流水、注單）、注單查詢（條件篩選、每一注的號碼與結果）
+
 ## 2026-12-29（後端階段 B：儀表板、期數監控）
 - 【新增】`GET /api/admin/dashboard/summary`、`GET /api/admin/dashboard/trend`、`GET /api/admin/draws`、`GET /api/admin/draws/{drawNo}`（任何角色，唯讀），細節見 [docs/admin.md](admin.md)「階段 B 儀表板與期數監控」；已匯出 `openapi.json`
 - `summary` 的 `from`、`to` 必填；`trend` 要傳瀏覽器的時區 `tz`（不傳是 UTC 分天）

@@ -63,7 +63,7 @@
 |---|---|---|
 | A | 管理員登入與權限、管理員帳號管理、審計日誌 | ✅ 完成 |
 | B | 儀表板、期數監控（唯讀） | ✅ 完成 |
-| C | 玩家管理（搜尋、詳情、停用 + 踢下線、手動調整積分）、注單查詢 | |
+| C | 玩家管理（搜尋、詳情、停用 + 踢下線、手動調整積分）、注單查詢 | ✅ 完成 |
 | D | 遊戲設定（從資料庫讀、下一期生效）、公告 / 維護模式 | |
 | E | 報表、CSV 匯出 | |
 
@@ -208,6 +208,43 @@
 - **分天**：`trend` 依 `tz` 分天（MongoDB `$dateToString` 的 `timezone`），前端傳瀏覽器的時區（`Intl.DateTimeFormat().resolvedOptions().timeZone`）；`summary` 不分天，「今天」由前端算好本地的 0 點轉成 UTC 傳 `from`
 - **卡住**（`stuck`）：`OPEN` / `CLOSED` 過了開獎時間 1 分鐘、或 `DRAWN` 過了實際開獎時間 1 分鐘還沒結算（正常每秒對帳一次，幾秒內就會完成）
 - **後端怎麼組**：各模組各自提供統計的 Service（`WalletStatsService`、`TicketStatsService`、`UserService.countRegistered / dailyRegistrations`、`DrawService.list / find`），後台的 `AdminDashboardService`、`AdminDrawService` 只負責組合；期數列表的注單加總是**一頁一次**聚合（`drawNo in [...]`），不是每期查一次
+- `summary` 另外有 `adjustment`：後台手動調整的淨額（階段 C 加入）
+
+## 階段 C 玩家管理與注單查詢（已完成）
+
+全部要 `OPERATOR` 以上（`VIEWER` 是 `40300`）；寫入的操作都有審計。
+
+| 方法 | 路徑 | Body / Query | 成功的 `data` | 錯誤 |
+|---|---|---|---|---|
+| GET | `/api/admin/players` | `keyword`、`disabled`（`true` / `false` / 不帶）、`page`、`size` | `PageResult<AdminPlayerResponse>`，依註冊時間由新到舊 | |
+| GET | `/api/admin/players/{id}` | | `AdminPlayerDetailResponse` | `40400` |
+| PATCH | `/api/admin/players/{id}` | `{ disabled: boolean }` | `AdminPlayerResponse` | `40001`、`40400` |
+| POST | `/api/admin/players/{id}/kick` | 無 | `{ kicked: boolean }`（本來就沒登入是 `false`，不算錯） | `40400` |
+| POST | `/api/admin/players/{id}/adjustments` | `{ amount, reason, requestId }` | `{ balance, transaction }` | `40001`、`40000`（`amount` 是 0）、`40400`、`40902` 積分不足、`40906` 重送 |
+| GET | `/api/admin/players/{id}/transactions` | `page`、`size` | `PageResult<AdminWalletTransactionResponse>`（含 `note`） | `40400` |
+| GET | `/api/admin/tickets` | `userId`、`drawNo`、`status`、`betType`、`page`、`size` | `PageResult<AdminTicketResponse>`，依下注時間由新到舊，**不含** `lines` / `results` | `40001`（列舉值錯） |
+| GET | `/api/admin/tickets/{id}` | | `AdminTicketResponse`，含每一注的 `lines` 和 `results` | `40400` |
+
+```ts
+// AdminPlayerResponse
+{ id, username, nickname, balance, disabled, disabledAt | null, createdAt }
+// AdminPlayerDetailResponse
+{ player: AdminPlayerResponse, online, tickets, betAmount, payout, lastBetAt | null }
+// AdminWalletTransactionResponse
+{ id, type: 'SIGNUP_BONUS' | 'DAILY_BONUS' | 'BET' | 'PAYOUT' | 'ADJUSTMENT', amount, balanceAfter, refId, note | null, createdAt }
+// AdminTicketResponse
+{ id, userId, username | null, nickname | null, drawNo, betType, lineCount,
+  numbers | null, bankers | null, legs | null,     // 複式的選號、膽拖的膽 / 拖
+  cost, status: 'PENDING' | 'LOST' | 'WON' | 'PAID', payout, createdAt, settledAt | null,
+  lines: number[][] | null, results: { matched, specialHit, tier | null, prize }[] | null }   // 只有詳情才有
+```
+
+- **搜尋**：`keyword` 比對帳號**開頭**（存的是小寫）、暱稱**包含**（不分大小寫），或剛好是完整的使用者 id；特殊字元當一般文字（後端會跳脫正規表示式）
+- **停用**（`disabled: true`）：同時踢下線；被停用的人用正確密碼登入是 `40103`（跟管理員停用同一個碼，`ErrorCode.ACCOUNT_DISABLED`），密碼錯還是 `40101`。重新啟用後就能登入。**不能刪除玩家**
+- **踢下線**：刪掉 Redis 的 session，玩家下一個請求是 `40100`；另外推 WebSocket `/user/queue/session` 的 `{ type: "KICKED" }`（遊戲端目前會略過）
+- **調整積分**：寫一筆 `ADJUSTMENT` 流水，`amount` 正數加、負數扣（絕對值最多 1,000,000），扣到不夠是 `40902`；`reason` 1–100 字，存在流水的 `note`，**玩家自己的流水 API 不回傳**。`requestId` 是前端每次開啟調整視窗產生的 UUID，存成流水的 `refId`（跟 `type` 有唯一索引）：雙擊、網路重送都只會調整一次，第二次是 `40906`
+- **審計動作**：`PLAYER_UPDATE`（`detail: { disabled }`）、`PLAYER_KICK`（`{ kicked }`）、`PLAYER_ADJUST_POINTS`（`{ amount, reason }`）
+- 新索引：`tickets` 的 `status_createdAt`、`createdAt`（不帶玩家 / 期數查詢時用）
 
 ## 後端步驟
 
@@ -219,3 +256,5 @@
 | A4 ✅ | 審計日誌 | 自訂註解 + AOP 切面 |
 | B1 ✅ | 儀表板 | 依日期分組的聚合、跨模組組合 |
 | B2 ✅ | 期數監控 | 多條件分頁查詢 |
+| C1 ✅ | 玩家管理：搜尋、停用、踢下線、調整積分 | 正規表示式跳脫、交易 + 唯一索引做冪等 |
+| C2 ✅ | 注單查詢 | 列表 / 詳情分開回傳，避免一次回太多資料 |

@@ -19,7 +19,7 @@ public enum ErrorCode {
     // 帳戶
     BAD_CREDENTIALS(40101, "帳號或密碼錯誤"),
     SESSION_REPLACED(40102, "帳號已在其他地方登入"),
-    ADMIN_DISABLED(40103, "帳號已停用"),
+    ACCOUNT_DISABLED(40103, "帳號已停用"),
     USERNAME_TAKEN(40901, "帳號已被使用"),
 
     // 錢包
@@ -28,6 +28,7 @@ public enum ErrorCode {
 
     // 後台
     ADMIN_SELF_CHANGE(40905, "不能修改自己的角色、狀態或密碼"),
+    ADJUSTMENT_DUPLICATED(40906, "這筆積分調整已經送出過"),
 
     // 下注
     TOO_MANY_LINES(40002, "注數超過上限"),

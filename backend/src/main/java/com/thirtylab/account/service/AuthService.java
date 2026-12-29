@@ -52,7 +52,31 @@ public class AuthService {
         User user = userRepository.findUserByUsername(req.username())
                 .filter(u -> passwordEncoder.matches(req.password(), u.getPasswordHash()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.BAD_CREDENTIALS));
+        // 密碼對了才說帳號被停用，不讓人用這個錯誤碼猜帳號
+        if (user.isDisabled()) {
+            throw new BusinessException(ErrorCode.ACCOUNT_DISABLED);
+        }
         return startSession(user);
+    }
+
+    /** 目前有沒有登入中的 session（後台的玩家詳情） */
+    public boolean isOnline(String userId) {
+        return sessionService.current(userId) != null;
+    }
+
+    /**
+     * 後台踢下線：刪掉 session，玩家下一個請求就是 40100。
+     * 另外推一個 KICKED 事件給那個 WebSocket 連線，讓遊戲端可以馬上顯示（遊戲端目前只處理 SESSION_REPLACED，其他事件會略過）。
+     * 回傳有沒有真的踢掉一個 session。
+     */
+    public boolean kick(String userId) {
+        String sessionId = sessionService.current(userId);
+        if (sessionId == null) {
+            return false;
+        }
+        sessionService.remove(userId);
+        messagingTemplate.convertAndSendToUser(sessionId, "/queue/session", new SessionEvent("KICKED"));
+        return true;
     }
 
     public UserResponse me(String userId) {

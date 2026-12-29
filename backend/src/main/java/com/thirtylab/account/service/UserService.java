@@ -4,17 +4,30 @@ import com.thirtylab.account.model.User;
 import com.thirtylab.account.repository.UserRepository;
 import com.thirtylab.common.MongoDates;
 import lombok.RequiredArgsConstructor;
+import com.thirtylab.common.Pagination;
 import org.bson.Document;
+import org.bson.types.ObjectId;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -27,6 +40,56 @@ public class UserService {
     public Map<String, String> nicknames(Collection<String> userIds){
         return userRepository.findAllById(userIds).stream()
                 .collect(Collectors.toMap(User::getId, User::getNickname));
+    }
+
+    /** 依 id 一次查一批（後台的注單列表顯示帳號用） */
+    public Map<String, User> byIds(Collection<String> userIds) {
+        return userRepository.findAllById(userIds).stream().collect(Collectors.toMap(User::getId, u -> u));
+    }
+
+    public Optional<User> find(String userId) {
+        return userRepository.findById(userId);
+    }
+
+    /**
+     * 後台的玩家搜尋，依註冊時間由新到舊。
+     * keyword：帳號開頭符合、暱稱包含（不分大小寫），或剛好是使用者 id；disabled：null = 全部
+     */
+    public Page<User> search(String keyword, Boolean disabled, int page, int size) {
+        Query query = new Query();
+        if (keyword != null && !keyword.isBlank()) {
+            String k = keyword.strip();
+            String escaped = escapeRegex(k);
+            List<Criteria> any = new ArrayList<>(List.of(
+                    Criteria.where("username").regex("^" + escaped.toLowerCase(Locale.ROOT)),
+                    Criteria.where("nickname").regex(escaped, "i")));
+            if (ObjectId.isValid(k)) {
+                any.add(Criteria.where("_id").is(new ObjectId(k)));
+            }
+            query.addCriteria(new Criteria().orOperator(any));
+        }
+        if (disabled != null) {
+            // 舊資料沒有 disabled 欄位：「啟用中」要用 ne(true) 才會包含它們
+            query.addCriteria(disabled ? Criteria.where("disabled").is(true) : Criteria.where("disabled").ne(true));
+        }
+        Pageable pageable = Pagination.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        long total = mongoTemplate.count(query, User.class);
+        List<User> list = mongoTemplate.find(query.with(pageable), User.class);
+        return new PageImpl<>(list, pageable, total);
+    }
+
+    /** 停用 / 啟用；回傳更新後的使用者。停用後要不要踢下線由呼叫端決定（AuthService.kick） */
+    public Optional<User> setDisabled(String userId, boolean disabled) {
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        Update update = new Update().set("disabled", disabled).set("disabledAt", disabled ? now : null).set("updatedAt", now);
+        return Optional.ofNullable(mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(userId)), update,
+                FindAndModifyOptions.options().returnNew(true), User.class));
+    }
+
+    /** 使用者輸入的字當成一般文字比對：把正規表示式的特殊字元都跳脫掉 */
+    static String escapeRegex(String s) {
+        return s.replaceAll("[\\\\^$.|?*+()\\[\\]{}]", "\\\\$0");
     }
 
     /** [from, to) 之間註冊的人數（後台儀表板） */

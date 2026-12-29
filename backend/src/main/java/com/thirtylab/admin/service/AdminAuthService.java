@@ -30,7 +30,7 @@ public class AdminAuthService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.BAD_CREDENTIALS));
         // 密碼對了才告訴對方帳號被停用，不讓人用這個錯誤碼猜帳號
         if (!admin.isEnabled()) {
-            throw new BusinessException(ErrorCode.ADMIN_DISABLED);
+            throw new BusinessException(ErrorCode.ACCOUNT_DISABLED);
         }
 
         admin.setLastLoginAt(Instant.now().truncatedTo(ChronoUnit.MILLIS));

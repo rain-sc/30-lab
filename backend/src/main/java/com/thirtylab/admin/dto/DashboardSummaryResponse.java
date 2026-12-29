@@ -22,6 +22,7 @@ public record DashboardSummaryResponse(
 
         @Schema(description = "發出的註冊獎勵", requiredMode = REQUIRED) long signupBonus,
         @Schema(description = "發出的每日簽到獎勵", requiredMode = REQUIRED) long dailyBonus,
+        @Schema(description = "後台手動調整的淨額（加的減掉扣的）", requiredMode = REQUIRED) long adjustment,
 
         @Schema(description = "新註冊人數", requiredMode = REQUIRED) long newUsers,
         @Schema(description = "下注人數（去重）", requiredMode = REQUIRED) long bettors,

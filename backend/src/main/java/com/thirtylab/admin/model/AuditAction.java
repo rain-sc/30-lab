@@ -6,4 +6,9 @@ public enum AuditAction {
     ADMIN_LOGIN,
     ADMIN_CREATE,
     ADMIN_UPDATE,
+    /** 停用 / 啟用玩家 */
+    PLAYER_UPDATE,
+    PLAYER_KICK,
+    /** 手動調整玩家積分 */
+    PLAYER_ADJUST_POINTS,
 }

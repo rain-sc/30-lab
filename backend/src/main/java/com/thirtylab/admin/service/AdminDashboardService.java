@@ -54,6 +54,7 @@ public class AdminDashboardService {
         return new DashboardSummaryResponse(from, to,
                 bet, payout, bet - payout, ratio(payout, bet),
                 sums.get(WalletTransactionType.SIGNUP_BONUS), sums.get(WalletTransactionType.DAILY_BONUS),
+                sums.get(WalletTransactionType.ADJUSTMENT),
                 userService.countRegistered(from, to),
                 tickets.bettors(), tickets.tickets(), tickets.lines(), tickets.betTypes(),
                 settlementService.currentJackpot(now));

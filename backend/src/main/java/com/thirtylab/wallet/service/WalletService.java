@@ -15,6 +15,7 @@ import com.thirtylab.wallet.repository.WalletRepository;
 import com.thirtylab.wallet.repository.WalletTransactionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -28,6 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.List;
 
 @Service
@@ -144,14 +148,59 @@ public class WalletService {
         );
     }
 
+    /**
+     * 後台手動調整積分：amount 正數是加、負數是扣（扣到不夠是 40902）。
+     * refId 由後台每次送出時產生（requestId），跟 type 一起有唯一索引：同一個 refId 重送會丟 DuplicateKeyException，
+     * 整個交易（包括餘額的變更）會回滾，所以雙擊也只會調整一次。
+     */
+    @Transactional
+    public WalletTransaction adjust(String userId, long amount, String refId, String note) {
+        if (amount == 0) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "調整金額不能是 0");
+        }
+        Criteria criteria = Criteria.where("userId").is(userId);
+        if (amount < 0) {
+            criteria = criteria.and("balance").gte(-amount);
+        }
+        Wallet wallet = mongoTemplate.findAndModify(
+                Query.query(criteria),
+                new Update().inc("balance", amount).set("updatedAt", now()),
+                FindAndModifyOptions.options().returnNew(true),
+                Wallet.class);
+        if (wallet == null) {
+            if (walletRepository.findByUserId(userId).isEmpty()) {
+                throw new BusinessException(ErrorCode.NOT_FOUND, "錢包不存在: " + userId);
+            }
+            throw new BusinessException(ErrorCode.INSUFFICIENT_POINTS);
+        }
+        return record(userId, WalletTransactionType.ADJUSTMENT, amount, wallet.getBalance(), refId, note);
+    }
+
+    /** 這些人的餘額（後台的玩家列表）；沒有錢包的人不會出現 */
+    public Map<String, Long> balances(Collection<String> userIds) {
+        return mongoTemplate.find(Query.query(Criteria.where("userId").in(userIds)), Wallet.class).stream()
+                .collect(Collectors.toMap(Wallet::getUserId, Wallet::getBalance));
+    }
+
+    /** 某人的流水（後台用，含 note），由新到舊；不會幫沒有錢包的人開戶 */
+    public Page<WalletTransaction> transactionPage(String userId, int page, int size) {
+        Pageable pageable = Pagination.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return transactionRepository.findByUserId(userId, pageable);
+    }
+
     private void record(String userId, WalletTransactionType type, long amount, long balanceAfter, String refId){
+        record(userId, type, amount, balanceAfter, refId, null);
+    }
+
+    private WalletTransaction record(String userId, WalletTransactionType type, long amount, long balanceAfter, String refId, String note){
         WalletTransaction tx = new WalletTransaction();
         tx.setUserId(userId);
         tx.setType(type);
         tx.setAmount(amount);
         tx.setBalanceAfter(balanceAfter);
         tx.setRefId(refId);
-        transactionRepository.insert(tx);
+        tx.setNote(note);
+        return transactionRepository.insert(tx);
     }
 
     private static Instant now(){
