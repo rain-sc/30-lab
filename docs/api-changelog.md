@@ -16,6 +16,10 @@
 
 ---
 
+## 2026-12-29（機器人也下複式、膽拖）
+- 機器人依玩家類型的比例下單式、複式、膽拖（見 [admin.md「機器人玩家」](admin.md#機器人玩家已完成)）；遊戲端、彈幕、報表的玩法佔比會開始出現機器人的複式、膽拖
+- 【修改】`GET /api/admin/bots` 的 `status.events[]` 多了 `betType`（`BET` 才有）；已匯出 `openapi.json`，後台已更新
+
 ## 2026-12-29（後台：資料清理）
 - 【新增】`GET / PUT /api/admin/cleanup`、`POST /api/admin/cleanup/run`（`SUPER_ADMIN`）：資料庫用量、自動清理設定、立即清理；細節見 [admin.md「資料清理」](admin.md#資料清理已完成)。已匯出 `openapi.json`
 - 新的錯誤碼 `40907`（清理正在進行中）、審計動作 `CLEANUP_UPDATE`、`CLEANUP_RUN`；後台前端已加翻譯

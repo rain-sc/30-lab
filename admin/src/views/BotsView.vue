@@ -75,6 +75,7 @@ function eventText(e: BotEvent): string {
     balance: int(e.balance),
     count: int(e.count),
     code: e.errorCode ?? "",
+    betType: e.betType ? t("bots.betTypeSuffix", { type: t(`betType.${e.betType}`) }) : "",
     error: e.errorCode != null && te(`apiErrors.${e.errorCode}`) ? t(`apiErrors.${e.errorCode}`) : "",
   };
   return t(`bots.events.${e.type}`, params);

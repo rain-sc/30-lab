@@ -1262,6 +1262,11 @@ export interface components {
              * @description FAIL 的錯誤碼
              */
             errorCode?: number | null;
+            /**
+             * @description BET：玩法
+             * @enum {string|null}
+             */
+            betType?: "SINGLE" | "MULTIPLE" | "BANKER" | null;
         };
         BotStatus: {
             /** @description 背景工作最近 5 秒內有跑（後端用 app.scheduling.enabled=false 啟動時是 false） */

@@ -3,6 +3,8 @@ package com.thirtylab.bots.service;
 import com.thirtylab.account.model.User;
 import com.thirtylab.account.service.AuthService;
 import com.thirtylab.account.service.UserService;
+import com.thirtylab.betting.dto.PlaceBetRequest;
+import com.thirtylab.betting.model.BetType;
 import com.thirtylab.betting.model.Ticket;
 import com.thirtylab.betting.service.BettingService;
 import com.thirtylab.bots.dto.BotEvent;
@@ -10,6 +12,7 @@ import com.thirtylab.bots.dto.BotStatus;
 import com.thirtylab.config.GameProperties;
 import com.thirtylab.draw.service.DrawService;
 import com.thirtylab.draw.service.DrawSlot;
+import com.thirtylab.settings.model.BettingLimits;
 import com.thirtylab.settings.service.GameSettingsService;
 import com.thirtylab.system.service.MaintenanceService;
 import com.thirtylab.wallet.model.WalletTransaction;
@@ -124,9 +127,9 @@ class BotEngineIntegrationTest {
         assertThat(done.currentDraw().placed()).isEqualTo(willBet);
         List<Ticket> tickets = mongoTemplate.find(Query.query(Criteria.where("drawNo").is(slot.drawNo())), Ticket.class);
         assertThat(tickets).hasSize(willBet);
-        // 注數照玩家類型（5～30），每注 6 個號碼由小到大、都在範圍內
+        // 每注 6 個號碼由小到大、都在範圍內（單式 5～30 注；複式、膽拖依組合，膽 4 個時最少 3 注）
         assertThat(tickets).allSatisfy(t -> {
-            assertThat(t.getLines().size()).isBetween(5, 30);
+            assertThat(t.getLines().size()).isBetween(3, 210);
             assertThat(t.getLines()).allSatisfy(line -> {
                 assertThat(line).hasSize(6).isSorted().doesNotHaveDuplicates();
                 assertThat(line).allMatch(n -> n >= 1 && n <= gameProperties.maxNumber());
@@ -134,6 +137,62 @@ class BotEngineIntegrationTest {
         });
         assertThat(done.currentDraw().lines()).isEqualTo(tickets.stream().mapToLong(t -> t.getLines().size()).sum());
         assertThat(done.events().getFirst().type()).isEqualTo(BotEvent.Type.DRAW_DONE);
+    }
+
+    @Test
+    void multiplePicksTheBiggestComboThatFits() {
+        BotProfile profile = BotProfile.of(1, gameProperties.maxNumber());
+        BettingLimits limits = new BettingLimits(50, 10, 210);
+
+        assertThat(engine.multiple("D", "k", profile, 30, 1000, limits).numbers()).hasSize(8);    // C(8,6)=28 ≤ 30 < C(9,6)=84
+        assertThat(engine.multiple("D", "k", profile, 5, 1000, limits).numbers()).hasSize(7);     // 最小就是 7 個號碼
+        assertThat(engine.multiple("D", "k", profile, 1000, 1000, limits).numbers()).hasSize(10); // 上限
+        assertThat(engine.multiple("D", "k", profile, 1000, 83, limits).numbers()).hasSize(8);    // 積分只夠 83 注
+        assertThat(engine.multiple("D", "k", profile, 30, 6, limits)).isNull();                    // 7 注都下不起
+        PlaceBetRequest req = engine.multiple("D", "k", profile, 30, 1000, limits);
+        assertThat(req.betType()).isEqualTo(BetType.MULTIPLE);
+        assertThat(req.numbers()).isSorted().doesNotHaveDuplicates().allMatch(n -> n >= 1 && n <= gameProperties.maxNumber());
+    }
+
+    @Test
+    void bankerStaysWithinWantedBalanceAndLimit() {
+        BettingLimits limits = new BettingLimits(50, 10, 60);
+        for (int i = 1; i <= 300; i++) {
+            BotProfile profile = BotProfile.of(i % 100 + 1, gameProperties.maxNumber());
+            int wanted = 1 + i % 40;
+            long affordable = i % 7 == 0 ? 2 : 500;
+            PlaceBetRequest req = engine.banker("D", "k", profile, wanted, affordable, limits);
+            if (req == null) {
+                assertThat(affordable).isLessThan(7);   // 只有積分不夠最小的組合時才放棄
+                continue;
+            }
+            int b = req.bankers().size();
+            long lines = BotEngine.choose(req.legs().size(), 6 - b);
+            long smallest = 7 - b;
+            assertThat(b).isBetween(1, 4);
+            assertThat(b + req.legs().size()).isGreaterThanOrEqualTo(7);
+            assertThat(lines).isLessThanOrEqualTo(Math.min(affordable, 60)).isLessThanOrEqualTo(Math.max(wanted, smallest));
+            assertThat(req.bankers()).isSorted().doesNotContainAnyElementsOf(req.legs());
+            assertThat(req.legs()).isSorted().doesNotHaveDuplicates();
+        }
+    }
+
+    @Test
+    void betsAllThreeTypesOverManyDraws() {
+        // 固定種子跑很多次抽玩法：三種都要出現，而且都下得成功（BettingService 會檢查組合和上限）
+        java.util.Set<BetType> seen = java.util.EnumSet.noneOf(BetType.class);
+        for (int i = 0; i < 6 && seen.size() < 3; i++) {
+            engine = new BotEngine(authService, userService, walletService, dailyBonusService, bettingService, drawService,
+                    gameProperties, new Random(100 + i));
+            engine.tick(opened, true, 30);
+            engine.tick(beforeClose, true, 30);
+            mongoTemplate.find(Query.query(Criteria.where("drawNo").is(slot.drawNo())), Ticket.class)
+                    .forEach(t -> seen.add(t.getBetType()));
+            assertThat(engine.status(beforeClose).currentDraw().failed()).isZero();
+            mongoTemplate.remove(new Query(), Ticket.class);   // 每輪用新的 engine（新種子）重新規劃同一期
+        }
+        assertThat(seen).containsExactlyInAnyOrder(BetType.SINGLE, BetType.MULTIPLE, BetType.BANKER);
+        assertThat(engine.status(beforeClose).events()).anyMatch(e -> e.type() == BotEvent.Type.BET && e.betType() != null);
     }
 
     @Test

@@ -397,6 +397,7 @@ export default {
   },
   bots: {
     title: "機器人玩家",
+    betTypeSuffix: "（{type}）",
     running: "運作中",
     idle: "已停止",
     hint: "機器人跑在後端裡，自動簽到、每期下注（跟玩家一樣受維護模式、截止時間、下注上限、餘額限制）。帳號是 bot_001 起，報表可以排除。",
@@ -427,7 +428,7 @@ export default {
       DAILY_BONUS: "每日簽到：{count} 個機器人領到積分",
       DRAW_PLANNED: "第 {drawNo} 期：{count} 個機器人會在截止前下注",
       DRAW_TOO_LATE: "第 {drawNo} 期：離截止太近，這期不下注",
-      BET: "{who} 下注 {lines} 注，−{amount} → 餘額 {balance}",
+      BET: "{who} 下注{betType} {lines} 注，−{amount} → 餘額 {balance}",
       SKIP_BALANCE: "{who} 積分不足（剩 {balance}），這期不下注",
       SKIP_CLOSED: "{who} 已截止，略過",
       SKIP_MAINTENANCE: "{who} 維護中，略過",

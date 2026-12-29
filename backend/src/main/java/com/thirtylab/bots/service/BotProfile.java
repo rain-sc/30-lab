@@ -24,22 +24,29 @@ public record BotProfile(int index, String username, String nickname, Persona pe
             "幸運星", "阿旺", "Olivia", "小智", "阿泰", "豆豆", "阿勇", "Peter", "小如", "阿福",
             "好運來", "阿星", "Queenie", "小剛", "阿青", "樂樂", "阿東", "Rachel", "小龍", "阿美");
 
-    /** 玩家類型：佔比、每期下注機率、每次注數範圍 */
+    /**
+     * 玩家類型：佔比、每期下注機率、每次注數範圍，和下複式 / 膽拖的機率（剩下的是單式）。
+     * 前四個照舊腳本；玩法比例是後來加的（舊腳本只下單式），每次下注時才用 Random 決定，不影響依編號算出的設定。
+     */
     public enum Persona {
-        CASUAL(0.15, 0.65, 5, 10),
-        REGULAR(0.35, 0.6, 10, 20),
-        WHALE(0.5, 0.8, 20, 30);
+        CASUAL(0.15, 0.65, 5, 10, 0.10, 0.05),
+        REGULAR(0.35, 0.6, 10, 20, 0.20, 0.15),
+        WHALE(0.5, 0.8, 20, 30, 0.25, 0.25);
 
         final double share;
         final double playChance;
         final int minLines;
         final int maxLines;
+        final double multipleChance;
+        final double bankerChance;
 
-        Persona(double share, double playChance, int minLines, int maxLines) {
+        Persona(double share, double playChance, int minLines, int maxLines, double multipleChance, double bankerChance) {
             this.share = share;
             this.playChance = playChance;
             this.minLines = minLines;
             this.maxLines = maxLines;
+            this.multipleChance = multipleChance;
+            this.bankerChance = bankerChance;
         }
     }
 

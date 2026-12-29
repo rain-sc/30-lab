@@ -7,6 +7,7 @@ import com.thirtylab.betting.dto.PlaceBetRequest;
 import com.thirtylab.betting.dto.PlaceBetResponse;
 import com.thirtylab.betting.service.BettingService;
 import com.thirtylab.bots.dto.BotEvent;
+import com.thirtylab.settings.model.BettingLimits;
 import com.thirtylab.bots.dto.BotEvent.Type;
 import com.thirtylab.bots.dto.BotStatus;
 import com.thirtylab.common.BusinessException;
@@ -237,20 +238,34 @@ public class BotEngine {
         BotProfile.Persona persona = bot.profile().persona();
         int wanted = persona.minLines + random.nextInt(persona.maxLines - persona.minLines + 1);
         long balance = walletService.balance(bot.userId()).balance();
-        int maxLines = drawService.settingsFor(bet.drawNo()).getBetting().maxLines();
-        int count = (int) Math.min(Math.min(wanted, balance / gameProperties.pointsPerBet()), maxLines);
-        if (count < 1) {
-            skip(now, bet, Type.SKIP_BALANCE, balance);
-            return;
+        BettingLimits limits = drawService.settingsFor(bet.drawNo()).getBetting();
+        long affordable = balance / gameProperties.pointsPerBet();
+        String key = UUID.randomUUID().toString();
+        // 先依玩家類型抽玩法；複式、膽拖湊不出來（積分不夠最小的組合）就改下單式
+        double r = random.nextDouble();
+        PlaceBetRequest req = null;
+        if (r < persona.multipleChance) {
+            req = multiple(bet.drawNo(), key, bot.profile(), wanted, affordable, limits);
+        } else if (r < persona.multipleChance + persona.bankerChance) {
+            req = banker(bet.drawNo(), key, bot.profile(), wanted, affordable, limits);
         }
-        List<List<Integer>> lines = IntStream.range(0, count).mapToObj(i -> pickLine(bot.profile())).toList();
+        if (req == null) {
+            int count = (int) Math.min(Math.min(wanted, affordable), limits.maxLines());
+            if (count < 1) {
+                skip(now, bet, Type.SKIP_BALANCE, balance);
+                return;
+            }
+            req = PlaceBetRequest.single(bet.drawNo(), key, IntStream.range(0, count).mapToObj(i -> pickLine(bot.profile())).toList());
+        }
         try {
-            PlaceBetResponse res = bettingService.place(bot.userId(),
-                    PlaceBetRequest.single(bet.drawNo(), UUID.randomUUID().toString(), lines), now);
+            PlaceBetResponse res = bettingService.place(bot.userId(), req, now);
+            long lines = res.ticket().lines().size();
             progress.placed++;
-            progress.lines += count;
+            progress.lines += lines;
             progress.amount += res.ticket().cost();
-            event(now, Type.BET, bet.drawNo(), bot, (long) count, res.ticket().cost(), null, res.balance());
+            events.addFirst(new BotEvent(now, Type.BET, bet.drawNo(), bot.profile().username(), bot.profile().nickname(),
+                    lines, res.ticket().cost(), res.balance(), null, null, res.ticket().betType()));
+            trimEvents();
         } catch (BusinessException e) {
             ErrorCode code = e.getErrorCode();
             switch (code) {
@@ -265,24 +280,88 @@ public class BotEngine {
         }
     }
 
+    /**
+     * 複式：選 n 個號碼（7 ～ 上限），展開 C(n, 6) 注。取「不超過想下的注數、積分夠、不超過上限」裡最大的 n；
+     * 最小的 7 個號碼（7 注）都下不起就回 null（改下單式）。想下的注數少於 7 時還是下 7 個號碼。
+     */
+    PlaceBetRequest multiple(String drawNo, String key, BotProfile profile, int wanted, long affordable, BettingLimits limits) {
+        int maxN = Math.min(limits.maxMultipleNumbers(), poolSize(profile));
+        int best = 0;
+        for (int n = PICK + 1; n <= maxN; n++) {
+            long lines = choose(n, PICK);
+            if (lines > affordable || (n > PICK + 1 && lines > wanted)) {
+                break;
+            }
+            best = n;
+        }
+        if (best == 0) {
+            return null;
+        }
+        return PlaceBetRequest.multiple(drawNo, key, pickNumbers(profile, best).stream().sorted().toList());
+    }
+
+    /**
+     * 膽拖：膽 1～4 個、拖 m 個（膽 + 拖 至少 7 個），展開 C(m, 6 − 膽) 注。跟複式一樣取不超過想下的注數、積分、上限裡最大的 m；
+     * 幸運號碼型的膽會優先用幸運號碼。最小的組合都下不起就回 null。
+     */
+    PlaceBetRequest banker(String drawNo, String key, BotProfile profile, int wanted, long affordable, BettingLimits limits) {
+        int bankers = 1 + random.nextInt(4);
+        int k = PICK - bankers;
+        int maxLegs = poolSize(profile) - bankers;
+        int best = 0;
+        for (int m = PICK + 1 - bankers; m <= maxLegs; m++) {
+            long lines = choose(m, k);
+            if (lines > affordable || lines > limits.maxBankerLines() || (m > PICK + 1 - bankers && lines > wanted)) {
+                break;
+            }
+            best = m;
+        }
+        if (best == 0) {
+            return null;
+        }
+        // pickNumbers 的前面是幸運號碼（幸運型），其他類型本來就是亂序：前 bankers 個當膽
+        List<Integer> picked = pickNumbers(profile, bankers + best);
+        return PlaceBetRequest.banker(drawNo, key, picked.subList(0, bankers).stream().sorted().toList(),
+                picked.subList(bankers, picked.size()).stream().sorted().toList());
+    }
+
     /** 選一注 6 個號碼（由小到大） */
     List<Integer> pickLine(BotProfile profile) {
+        return pickNumbers(profile, PICK).stream().sorted().toList();
+    }
+
+    /** 依選號習慣選 count 個不重複的號碼（沒排序；幸運型的幸運號碼在前面） */
+    private List<Integer> pickNumbers(BotProfile profile, int count) {
         int maxNumber = gameProperties.maxNumber();
-        List<Integer> line = switch (profile.style()) {
+        return switch (profile.style()) {
             case LUCKY -> {
                 // 幸運號碼留 3~4 個，其他從剩下的號碼隨機補
-                List<Integer> keep = shuffled(new ArrayList<>(profile.luckyNumbers())).subList(0, 3 + random.nextInt(2));
+                List<Integer> keep = shuffled(new ArrayList<>(profile.luckyNumbers())).subList(0, Math.min(count, 3 + random.nextInt(2)));
                 List<Integer> rest = shuffled(new ArrayList<>(IntStream.rangeClosed(1, maxNumber).boxed()
                         .filter(n -> !keep.contains(n)).toList()));
                 List<Integer> picked = new ArrayList<>(keep);
-                picked.addAll(rest.subList(0, PICK - keep.size()));
+                picked.addAll(rest.subList(0, count - keep.size()));
                 yield picked;
             }
             // 只選 1~31（生日、紀念日）；球數比 31 少就到最大號碼
-            case BIRTHDAY -> shuffled(range(Math.min(31, maxNumber))).subList(0, PICK);
-            case RANDOM -> shuffled(range(maxNumber)).subList(0, PICK);
+            case BIRTHDAY -> new ArrayList<>(shuffled(range(Math.min(31, maxNumber))).subList(0, count));
+            case RANDOM -> new ArrayList<>(shuffled(range(maxNumber)).subList(0, count));
         };
-        return line.stream().sorted().toList();
+    }
+
+    /** 這種選號習慣能選的號碼有幾個 */
+    private int poolSize(BotProfile profile) {
+        int maxNumber = gameProperties.maxNumber();
+        return profile.style() == BotProfile.Style.BIRTHDAY ? Math.min(31, maxNumber) : maxNumber;
+    }
+
+    /** C(n, k) */
+    static long choose(int n, int k) {
+        long result = 1;
+        for (int i = 1; i <= k; i++) {
+            result = result * (n - k + i) / i;
+        }
+        return result;
     }
 
     private void stopIfRunning(Instant now) {
@@ -303,13 +382,13 @@ public class BotEngine {
     private void fail(Instant now, PlannedBet bet, int errorCode) {
         progress.failed++;
         events.addFirst(new BotEvent(now, Type.FAIL, bet.drawNo(), bet.bot().profile().username(),
-                bet.bot().profile().nickname(), null, null, null, null, errorCode));
+                bet.bot().profile().nickname(), null, null, null, null, errorCode, null));
         trimEvents();
     }
 
     private void event(Instant now, Type type, String drawNo, Bot bot, Long lines, Long amount, Integer count, Long balance) {
         events.addFirst(new BotEvent(now, type, drawNo, bot == null ? null : bot.profile().username(),
-                bot == null ? null : bot.profile().nickname(), lines, amount, balance, count, null));
+                bot == null ? null : bot.profile().nickname(), lines, amount, balance, count, null, null));
         trimEvents();
     }
 

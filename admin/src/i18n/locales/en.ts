@@ -399,6 +399,7 @@ const en: typeof zhTW = {
   },
   bots: {
     title: "Bot players",
+    betTypeSuffix: " ({type})",
     running: "Running",
     idle: "Stopped",
     hint: "Bots run inside the backend, claim the daily bonus and bet every draw (subject to maintenance mode, betting cutoff, limits and balance, like players). Accounts start at bot_001 and can be excluded from reports.",
@@ -429,7 +430,7 @@ const en: typeof zhTW = {
       DAILY_BONUS: "Daily bonus: {count} bots claimed",
       DRAW_PLANNED: "Draw {drawNo}: {count} bots will bet before the cutoff",
       DRAW_TOO_LATE: "Draw {drawNo}: too close to the cutoff, skipping this draw",
-      BET: "{who} bet {lines} lines, −{amount} → balance {balance}",
+      BET: "{who} bet {lines} lines{betType}, −{amount} → balance {balance}",
       SKIP_BALANCE: "{who} doesn't have enough points ({balance} left), skipping",
       SKIP_CLOSED: "{who}: betting closed, skipped",
       SKIP_MAINTENANCE: "{who}: under maintenance, skipped",

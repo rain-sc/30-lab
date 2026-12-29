@@ -1,5 +1,6 @@
 package com.thirtylab.bots.dto;
 
+import com.thirtylab.betting.model.BetType;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
@@ -24,7 +25,8 @@ public record BotEvent(
         @Schema(description = "BET / SKIP_BALANCE：下注後（或目前）的餘額", requiredMode = NOT_REQUIRED, nullable = true) Long balance,
         @Schema(description = "ROSTER：機器人數；DAILY_BONUS：領到的人數；DRAW_PLANNED：會下注的人數；DRAW_DONE：注單數", requiredMode = NOT_REQUIRED, nullable = true)
         Integer count,
-        @Schema(description = "FAIL 的錯誤碼", requiredMode = NOT_REQUIRED, nullable = true) Integer errorCode) {
+        @Schema(description = "FAIL 的錯誤碼", requiredMode = NOT_REQUIRED, nullable = true) Integer errorCode,
+        @Schema(description = "BET：玩法", requiredMode = NOT_REQUIRED, nullable = true) BetType betType) {
 
     public enum Type {
         ROSTER, DAILY_BONUS, DRAW_PLANNED, DRAW_TOO_LATE, BET, SKIP_BALANCE, SKIP_CLOSED, SKIP_MAINTENANCE,
