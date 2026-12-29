@@ -77,18 +77,29 @@ mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/thirtylab?retryWrites=tru
 
 瀏覽器的 `/api/*` 打到 Vercel，由 `next.config.ts` 的 rewrite 轉去 Render。登入 cookie 因此落在 Vercel 的網域上，`SameSite=Lax` 可以照舊，不必改成跨站 cookie。
 
-### 5. 機器人
+### 5. Vercel（後台 `admin/`）
 
-在自己的電腦、專案根目錄：
+1. Vercel 另開一個專案，接同一個 repo，**Root Directory 選 `admin`**；Framework Preset 是 Vite（Build `npm run build`、Output `dist`，通常會自動偵測）
+2. **不用設環境變數**：`admin/vercel.json` 已經寫好
+   - `/api/*` rewrite 到 Render 的後端（網址寫死在 `vercel.json`：`https://three0-lab-api.onrender.com`；後端換網址時要改這裡）
+   - 其他路徑都回 `index.html`（SPA，不然在 `/dashboard` 重新整理會 404）
+3. Render 補兩個環境變數，建第一個管理員（`admins` 是空的才會建；建好之後拿掉也沒關係）：
 
-```powershell
-$env:BASE_URL="https://30-lab-api.onrender.com"
-$env:BOT_COUNT="15"
-$env:QUIET="1"
-node tools/bot-players/bots.mjs
-```
+| 變數 | 值 |
+|---|---|
+| `ADMIN_BOOTSTRAP_USERNAME` | 例如 `admin` |
+| `ADMIN_BOOTSTRAP_PASSWORD` | 至少 12 個字元，**不要用本機的測試密碼** |
 
-`BASE_URL` 指 Render，不要指 Vercel。腳本每 2 秒打一次公開的期數 API，電腦和腳本都開著時，Render 就不會休眠。預設 80 個機器人整天跑會很快用完 Atlas 的 512 MB 和 Upstash 的每月指令數，展示用 15 個、只在要給人看的那幾小時開。
+- 後台的請求都經過 Vercel 轉發，瀏覽器只跟 Vercel 同源，所以 **`CORS_ALLOWED_ORIGINS` 不用加後台的網址**；`tl_admin_token` cookie 落在後台的 Vercel 網域上（`Secure` 由 `COOKIE_SECURE=true` 打開）
+- 後台打不開、顯示「連不到伺服器」：先確認 `vercel.json` 有部署上去、Render 的 `/actuator/health` 是 `UP`（休眠中第一次要等快一分鐘）
+
+### 6. 機器人
+
+**用後台的「機器人」頁**（`SUPER_ADMIN`）：機器人跑在 Render 的後端裡，不用開著電腦。展示用 15 個就夠；80 個整天跑會很快用完 Atlas 的 512 MB。
+
+Render 免費方案 15 分鐘沒有外部請求會休眠，**後端裡的排程不算請求，機器人也會跟著停**。要一直跑就用 UptimeRobot / cron-job.org 每 10 分鐘打一次 `https://three0-lab-api.onrender.com/actuator/health`（一個月約 4,300 次，Upstash 額度夠）。
+
+舊的腳本（`tools/bot-players/bots.mjs`，`BASE_URL` 指 Render）還能用，當壓力測試；不要跟後台的機器人同時開。
 
 ## 上線後會少掉的一件事
 
