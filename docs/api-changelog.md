@@ -16,6 +16,13 @@
 
 ---
 
+## 2026-12-29（後端階段 B：儀表板、期數監控）
+- 【新增】`GET /api/admin/dashboard/summary`、`GET /api/admin/dashboard/trend`、`GET /api/admin/draws`、`GET /api/admin/draws/{drawNo}`（任何角色，唯讀），細節見 [docs/admin.md](admin.md)「階段 B 儀表板與期數監控」；已匯出 `openapi.json`
+- `summary` 的 `from`、`to` 必填；`trend` 要傳瀏覽器的時區 `tz`（不傳是 UTC 分天）
+- 期數的 `numbers` 是開出的順序，要由小到大顯示請自己排序（遊戲端原本的 `DrawResponse` 也是這樣）
+- 遊戲端不受影響：只在 wallet / betting / account / draw 模組加了統計用的方法，玩家的 API 沒變
+- 【已完成】（後台前端，同一天）儀表板（今天 / 7 天 / 30 天的總覽、玩法佔比、趨勢圖）、期數監控（狀態篩選、卡住標示、每 10 秒自動更新、單期詳情）
+
 ## 2026-12-29（後端 A4：審計日誌；階段 A 完成）
 - 【新增】`GET /api/admin/audit-logs`（只有 `SUPER_ADMIN`），條件 `action`、`actorId`、`success`、`from`、`to`，細節見 [docs/admin.md](admin.md)「A4 審計日誌」；已匯出 `openapi.json`
 - 動作代碼 `ADMIN_LOGIN`、`ADMIN_CREATE`、`ADMIN_UPDATE`，翻譯在前端；`detail` 的 key 依動作不同（表格在 docs/admin.md）

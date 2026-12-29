@@ -22,6 +22,8 @@ public interface DrawRepository extends MongoRepository<Draw,String> {
 
     Optional<Draw> findFirstByStatusAndDrawAtBeforeOrderByDrawAtDesc(DrawStatus status, Instant drawAt);
 
+    Page<Draw> findByStatus(DrawStatus status, Pageable pageable);
+
     long countByStatusIn(Collection<DrawStatus> statuses);
 
     List<Draw> findByStatusAndPrizeSummaryIsNull(DrawStatus status);

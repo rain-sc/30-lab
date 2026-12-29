@@ -113,6 +113,16 @@ public class DrawService {
         return drawRepository.findByDrawNo(drawNo).isPresent();
     }
 
+    /** 後台的期數監控：所有狀態（或只看某個狀態），依開獎時間由新到舊 */
+    public Page<Draw> list(DrawStatus status, int page, int size) {
+        Pageable pageable = Pagination.of(page, size, Sort.by(Sort.Direction.DESC, "drawAt"));
+        return status == null ? drawRepository.findAll(pageable) : drawRepository.findByStatus(status, pageable);
+    }
+
+    public Optional<Draw> find(String drawNo) {
+        return drawRepository.findByDrawNo(drawNo);
+    }
+
     public Optional<Draw> nextToSettle() {
         return drawRepository.findFirstByStatusOrderByDrawAtAsc(DrawStatus.DRAWN);
     }

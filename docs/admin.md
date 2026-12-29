@@ -62,7 +62,7 @@
 | 階段 | 內容 | 狀態 |
 |---|---|---|
 | A | 管理員登入與權限、管理員帳號管理、審計日誌 | ✅ 完成 |
-| B | 儀表板、期數監控（唯讀） | |
+| B | 儀表板、期數監控（唯讀） | ✅ 完成 |
 | C | 玩家管理（搜尋、詳情、停用 + 踢下線、手動調整積分）、注單查詢 | |
 | D | 遊戲設定（從資料庫讀、下一期生效）、公告 / 維護模式 | |
 | E | 報表、CSV 匯出 | |
@@ -164,11 +164,50 @@
 - 後端寫法：在 Controller 方法加 `@Audited(action = …, target = "SpEL", detail = "SpEL")`，`AuditAspect`（`@Aspect` + `@Around`）在呼叫後寫紀錄；SpEL 可以用方法參數（`#id`、`#req`）和回應的 `#data`。之後的後台寫入 API（階段 C、D）照樣加註解就好，要記錄的動作加進 `AuditAction`
 - 上線時 IP 靠 `server.forward-headers-strategy=native`（cloud profile）從 Render proxy 的 `X-Forwarded-For` 取得
 
-## 儀表板與期數監控
+## 階段 B 儀表板與期數監控（已完成）
 
-儀表板：投注額（`BET` 流水）、派彩（`PAYOUT`）、系統盈虧、回收率、發出的註冊 / 簽到積分、新註冊、下注人數、注單數 / 注數 / 各玩法佔比、目前彩池、每天的趨勢。
+任何角色都能用（`@PreAuthorize("hasRole('VIEWER')")`，靠角色上下級放行 `OPERATOR`、`SUPER_ADMIN`），全部唯讀。
 
-期數監控：每期的狀態、時間、號碼、投注額、派彩、注單數、中獎人數；開獎超過 1 分鐘還是 `DRAWN` 的標成卡住。
+| 方法 | 路徑 | Query | 成功的 `data` | 錯誤 |
+|---|---|---|---|---|
+| GET | `/api/admin/dashboard/summary` | `from`（含）、`to`（不含），**必填**，UTC ISO | `DashboardSummaryResponse` | `from` 不早於 `to`、區間超過 366 天、缺參數 → `40000`；時間格式錯 → `40001` |
+| GET | `/api/admin/dashboard/trend` | `days`（預設 14，夾在 1～90）、`tz`（IANA 時區，預設 `UTC`） | `{ timezone, days: Day[] }`，由舊到新、每天一筆（沒資料的天是 0），最後一筆是今天 | `tz` 不合法 → `40001` |
+| GET | `/api/admin/draws` | `status`（可選）、`page`、`size` | `PageResult<AdminDrawResponse>`，依開獎時間由新到舊 | `status` 不合法 → `40001` |
+| GET | `/api/admin/draws/{drawNo}` | | `AdminDrawDetailResponse` | `40400` |
+
+```ts
+// DashboardSummaryResponse
+{
+  from, to,                    // UTC ISO
+  betAmount, payout, profit,   // profit = betAmount − payout（正數是系統賺）
+  payoutRatio: number | null,  // payout ÷ betAmount，小數 4 位；沒有投注是 null
+  signupBonus, dailyBonus,     // 發出的獎勵
+  newUsers, bettors, tickets, lines,
+  betTypes: [{ betType: 'SINGLE' | 'MULTIPLE' | 'BANKER', tickets, lines, amount }],  // 固定 3 筆
+  jackpot: { drawNo, amount }  // 目前這期的彩池，跟區間無關
+}
+// DashboardTrendResponse.days[i]
+{ date: '2026-12-29', betAmount, payout, profit, bonus /* 註冊 + 簽到 */, newUsers, bettors, tickets }
+// AdminDrawResponse
+{
+  drawNo, status: 'OPEN' | 'CLOSED' | 'DRAWN' | 'SETTLED',
+  openAt, closeAt, drawAt, drawnAt | null, settledAt | null,
+  numbers: number[] | null,    // 開出的順序（不是由小到大）
+  specialNumber: number | null,
+  tickets, lines, betAmount, payout,   // payout 是已判獎的獎金（含還沒派彩的 WON）
+  winnerCount: number | null,  // 結算完才有
+  stuck: boolean
+}
+// AdminDrawDetailResponse
+{ draw: AdminDrawResponse, poolAmount | null, jackpotWinners | null, jackpotRollover | null,
+  tiers: [{ tier, lines, prize }],     // 結算完才有，否則 []
+  betTypes: [...] }
+```
+
+- **時間怎麼算**：投注額、派彩、獎勵看「積分流水」的時間；注單數、注數、玩法、下注人數看「注單的下注時間」。所以某天的派彩可能是前一天下的注（結算在隔天）
+- **分天**：`trend` 依 `tz` 分天（MongoDB `$dateToString` 的 `timezone`），前端傳瀏覽器的時區（`Intl.DateTimeFormat().resolvedOptions().timeZone`）；`summary` 不分天，「今天」由前端算好本地的 0 點轉成 UTC 傳 `from`
+- **卡住**（`stuck`）：`OPEN` / `CLOSED` 過了開獎時間 1 分鐘、或 `DRAWN` 過了實際開獎時間 1 分鐘還沒結算（正常每秒對帳一次，幾秒內就會完成）
+- **後端怎麼組**：各模組各自提供統計的 Service（`WalletStatsService`、`TicketStatsService`、`UserService.countRegistered / dailyRegistrations`、`DrawService.list / find`），後台的 `AdminDashboardService`、`AdminDrawService` 只負責組合；期數列表的注單加總是**一頁一次**聚合（`drawNo in [...]`），不是每期查一次
 
 ## 後端步驟
 
@@ -178,5 +217,5 @@
 | A2 ✅ | 管理員登入、JWT、Redis session、cookie、第二條 filter chain | 多條 `SecurityFilterChain`、`securityMatcher`、`@Order` |
 | A3 ✅ | 角色權限 + 管理員帳號管理 API | `@EnableMethodSecurity`、`@PreAuthorize` |
 | A4 ✅ | 審計日誌 | 自訂註解 + AOP 切面 |
-| B1 | 儀表板 | 依日期分組的聚合、跨模組組合 |
-| B2 | 期數監控 | 多條件分頁查詢 |
+| B1 ✅ | 儀表板 | 依日期分組的聚合、跨模組組合 |
+| B2 ✅ | 期數監控 | 多條件分頁查詢 |
