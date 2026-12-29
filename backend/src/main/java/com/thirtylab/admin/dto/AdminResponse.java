@@ -22,11 +22,17 @@ public record AdminResponse(
         @Schema(description = "角色", requiredMode = REQUIRED)
         AdminRole role,
 
-        @Schema(description = "最近一次登入時間（UTC）；login 回傳的是這次登入的時間", requiredMode = NOT_REQUIRED, nullable = true)
-        Instant lastLoginAt) {
+        @Schema(description = "是否啟用；停用的帳號不能登入", requiredMode = REQUIRED)
+        boolean enabled,
+
+        @Schema(description = "最近一次登入時間（UTC）；login 回傳的是這次登入的時間；從沒登入過是 null", requiredMode = NOT_REQUIRED, nullable = true)
+        Instant lastLoginAt,
+
+        @Schema(description = "建立時間（UTC）", requiredMode = REQUIRED)
+        Instant createdAt) {
 
     public static AdminResponse from(Admin admin) {
         return new AdminResponse(admin.getId(), admin.getUsername(), admin.getDisplayName(),
-                admin.getRole(), admin.getLastLoginAt());
+                admin.getRole(), admin.isEnabled(), admin.getLastLoginAt(), admin.getCreatedAt());
     }
 }

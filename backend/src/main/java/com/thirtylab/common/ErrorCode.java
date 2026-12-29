@@ -26,6 +26,9 @@ public enum ErrorCode {
     INSUFFICIENT_POINTS(40902,"積分不足"),
     DAILY_BONUS_CLAIMED(40904,"今天已經簽到過了"),
 
+    // 後台
+    ADMIN_SELF_CHANGE(40905, "不能修改自己的角色、狀態或密碼"),
+
     // 下注
     TOO_MANY_LINES(40002, "注數超過上限"),
     TOO_MANY_NUMBERS(40003, "複式號碼超過上限"),

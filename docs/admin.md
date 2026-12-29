@@ -100,7 +100,9 @@
   username: string        // 小寫
   displayName: string
   role: 'VIEWER' | 'OPERATOR' | 'SUPER_ADMIN'
-  lastLoginAt: string | null   // UTC ISO；login 回傳的是這次登入的時間
+  enabled: boolean             // A3 加入
+  lastLoginAt: string | null   // UTC ISO；login 回傳的是這次登入的時間；從沒登入過是 null
+  createdAt: string            // A3 加入
 }
 ```
 
@@ -109,6 +111,22 @@
 - `40101` 不區分「沒有這個帳號」和「密碼錯」；`40103` 只在密碼正確時才會出現
 - 玩家的 `tl_token` 打 `/api/admin/**` 一律是 `40100`；管理員的 token 也不能打玩家的 API
 - 同一個管理員後登入的踢掉前一個（舊的下次請求 `40102`）；後台不做 WebSocket 通知，等下次請求才知道
+
+## A3 角色權限與管理員帳號（已完成）
+
+全部只有 `SUPER_ADMIN` 能用，其他角色是 `40300`。
+
+| 方法 | 路徑 | Body / Query | 成功的 `data` | 可能的錯誤碼 |
+|---|---|---|---|---|
+| GET | `/api/admin/admins` | `?page=1&size=20`（`size` 最多 100） | `PageResult<AdminResponse>`，依建立時間由舊到新 | |
+| POST | `/api/admin/admins` | `{ username, displayName, password, role }` | `AdminResponse`（建立後是啟用的） | `40001`、`40000`（`role` 不是已知的值）、`40901` 帳號已被使用 |
+| PATCH | `/api/admin/admins/{id}` | `{ displayName?, role?, enabled?, password? }`，只改有帶的 | `AdminResponse` | `40001`、`40400`、`40905` 不能修改自己的角色、狀態或密碼 |
+
+- 欄位規則：`username` 4–20 個英數字或底線（存成小寫）；`displayName` 去掉頭尾空白後 1–20 個字；`password` 12–64 個字元
+- **改角色、停用、重設密碼 → 對方立刻登出**（Redis session 刪掉，對方下次請求 `40100`）。改名稱不影響登入
+- **不能改自己的角色、停用自己、用這裡改自己的密碼**（`40905`）：操作的人自己永遠是啟用中的 `SUPER_ADMIN`，系統不會變成一個超級管理員都沒有。值沒變的欄位不算（編輯表單把原本的角色、狀態一起送來沒關係）
+- 後端權限：`@EnableMethodSecurity` + `@PreAuthorize("hasRole('SUPER_ADMIN')")`；角色有上下級（`SUPER_ADMIN > OPERATOR > VIEWER`），之後寫 `hasRole('OPERATOR')` 也會放行 `SUPER_ADMIN`
+- 自己改密碼（要輸入舊密碼）還沒做，之後需要再加 `/api/admin/auth/password`
 
 ## 儀表板與期數監控
 
@@ -122,7 +140,7 @@
 |---|---|---|
 | A1 ✅ | `Admin` model、Repository、啟動時建立第一個管理員 | `ApplicationRunner`、設定類別 |
 | A2 ✅ | 管理員登入、JWT、Redis session、cookie、第二條 filter chain | 多條 `SecurityFilterChain`、`securityMatcher`、`@Order` |
-| A3 | 角色權限 + 管理員帳號管理 API | `@EnableMethodSecurity`、`@PreAuthorize` |
+| A3 ✅ | 角色權限 + 管理員帳號管理 API | `@EnableMethodSecurity`、`@PreAuthorize` |
 | A4 | 審計日誌 | 自訂註解 + AOP 切面 |
 | B1 | 儀表板 | 依日期分組的聚合、跨模組組合 |
 | B2 | 期數監控 | 多條件分頁查詢 |

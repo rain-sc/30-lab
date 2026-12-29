@@ -4,6 +4,7 @@ package com.thirtylab.common;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,6 +22,16 @@ public class GlobalExceptionHandler {
         log.warn("業務錯誤 {}: {}", ec.getCode(), ex.getMessage());
         return ResponseEntity.status(ec.getStatus())
                 .body(Result.fail(ec.getCode(), ex.getMessage()));
+    }
+
+    // @PreAuthorize 擋下的請求：例外是在 Controller 方法被呼叫時丟出的，
+    // 不會經過 filter chain 的 accessDeniedHandler，要在這裡轉成 40300（不然會被下面的 Exception 當成 50000）
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Result<Void>> handleAccessDenied(AccessDeniedException ex) {
+        ErrorCode ec = ErrorCode.FORBIDDEN;
+        log.warn("沒有權限: {}", ex.getMessage());
+        return ResponseEntity.status(ec.getStatus())
+                .body(Result.fail(ec.getCode(), ec.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

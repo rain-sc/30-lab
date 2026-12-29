@@ -16,6 +16,13 @@
 
 ---
 
+## 2026-12-29（後端 A3：角色權限、管理員帳號）
+- 【新增】`GET /api/admin/admins`、`POST /api/admin/admins`、`PATCH /api/admin/admins/{id}`（只有 `SUPER_ADMIN`），細節見 [docs/admin.md](admin.md)「A3 角色權限與管理員帳號」；已匯出 `openapi.json`
+- 【修改】`AdminResponse` 多了 `enabled`、`createdAt`（login、`/me` 也會回傳，只是新增欄位）
+- 新的錯誤碼 `40905` 不能修改自己的角色、狀態或密碼，請加翻譯；`40300` 現在後台真的會出現了（角色不夠）
+- 改角色、停用、重設密碼會讓對方立刻登出（對方下次請求 `40100`）
+- 【已完成】（後台前端，同一天）管理員帳號頁：列表、建立、編輯（名稱、角色、啟用、重設密碼），選單只有 `SUPER_ADMIN` 看得到
+
 ## 2026-12-29（後端 A2：管理員登入）
 - 【新增】`POST /api/admin/auth/login`、`POST /api/admin/auth/logout`、`GET /api/admin/auth/me`，細節見 [docs/admin.md](admin.md)「A2 管理員登入的契約」；已匯出 `openapi.json`，後台前端 `npm run gen:api`
   - cookie `tl_admin_token`：`HttpOnly`、`SameSite=Lax`、`Path=/api/admin`、8 小時（不會自動延長）
