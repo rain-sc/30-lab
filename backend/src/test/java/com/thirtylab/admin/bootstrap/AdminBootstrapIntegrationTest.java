@@ -65,7 +65,7 @@ class AdminBootstrapIntegrationTest {
 
 
     private AdminBootstrap bootstrap(String username, String password) {
-        return new AdminBootstrap(new AdminProperties(username, password), passwordEncoder, adminRepository);
+        return new AdminBootstrap(new AdminProperties(username, password, java.time.Duration.ofHours(8), "tl_admin_token"), passwordEncoder, adminRepository);
     }
 
 

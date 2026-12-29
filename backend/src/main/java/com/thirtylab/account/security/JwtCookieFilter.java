@@ -44,6 +44,10 @@ public class JwtCookieFilter extends OncePerRequestFilter {
          }catch(JwtException | IllegalArgumentException  e){
              return;
          }
+         // 管理員的 token（type=admin）不能當玩家用
+         if(claims.get("type") != null){
+             return;
+         }
 
          String userId = claims.getSubject();
          String current = sessionService.current(userId);

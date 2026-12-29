@@ -19,6 +19,7 @@ public enum ErrorCode {
     // 帳戶
     BAD_CREDENTIALS(40101, "帳號或密碼錯誤"),
     SESSION_REPLACED(40102, "帳號已在其他地方登入"),
+    ADMIN_DISABLED(40103, "帳號已停用"),
     USERNAME_TAKEN(40901, "帳號已被使用"),
 
     // 錢包

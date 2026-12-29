@@ -83,6 +83,35 @@
 | GET | `/api/admin/draws?status&page&size` | 任何 | |
 | GET | `/api/admin/draws/{drawNo}` | 任何 | |
 
+## A2 管理員登入的契約（已完成）
+
+後端已完成並匯出 OpenAPI，型別以 `openapi.json` 為準（`npm run gen:api`）。
+
+| 方法 | 路徑 | Body | 成功的 `data` | 可能的錯誤碼 |
+|---|---|---|---|---|
+| POST | `/api/admin/auth/login` | `{ username, password }` | `AdminResponse`，同時 `Set-Cookie` | `40001`、`40101` 帳號或密碼錯誤、`40103` 帳號已停用 |
+| POST | `/api/admin/auth/logout` | 無 | `null`（沒登入也回成功），清掉 cookie | |
+| GET | `/api/admin/auth/me` | 無 | `AdminResponse` | `40100` 沒登入 / 過期、`40102` 被別處登入踢掉 |
+
+```ts
+// AdminResponse
+{
+  id: string
+  username: string        // 小寫
+  displayName: string
+  role: 'VIEWER' | 'OPERATOR' | 'SUPER_ADMIN'
+  lastLoginAt: string | null   // UTC ISO；login 回傳的是這次登入的時間
+}
+```
+
+- Cookie：`tl_admin_token`，`HttpOnly`、`SameSite=Lax`、`Path=/api/admin`、有效 **8 小時**（不會自動延長，過期就重新登入）
+- `username` 不分大小寫（後端轉小寫再查）；`password` 只檢查不是空的，長度規則留給建立管理員的 API（A3）
+- `40101` 不區分「沒有這個帳號」和「密碼錯」；`40103` 只在密碼正確時才會出現
+- 玩家的 `tl_token` 打 `/api/admin/**` 一律是 `40100`；管理員的 token 也不能打玩家的 API
+- 同一個管理員後登入的踢掉前一個（舊的下次請求 `40102`）；後台不做 WebSocket 通知，等下次請求才知道
+
+## 儀表板與期數監控
+
 儀表板：投注額（`BET` 流水）、派彩（`PAYOUT`）、系統盈虧、回收率、發出的註冊 / 簽到積分、新註冊、下注人數、注單數 / 注數 / 各玩法佔比、目前彩池、每天的趨勢。
 
 期數監控：每期的狀態、時間、號碼、投注額、派彩、注單數、中獎人數；開獎超過 1 分鐘還是 `DRAWN` 的標成卡住。
@@ -91,8 +120,8 @@
 
 | 步驟 | 內容 | 新學的東西 |
 |---|---|---|
-| A1 | `Admin` model、Repository、啟動時建立第一個管理員 | `ApplicationRunner`、設定類別 |
-| A2 | 管理員登入、JWT、Redis session、cookie、第二條 filter chain | 多條 `SecurityFilterChain`、`securityMatcher`、`@Order` |
+| A1 ✅ | `Admin` model、Repository、啟動時建立第一個管理員 | `ApplicationRunner`、設定類別 |
+| A2 ✅ | 管理員登入、JWT、Redis session、cookie、第二條 filter chain | 多條 `SecurityFilterChain`、`securityMatcher`、`@Order` |
 | A3 | 角色權限 + 管理員帳號管理 API | `@EnableMethodSecurity`、`@PreAuthorize` |
 | A4 | 審計日誌 | 自訂註解 + AOP 切面 |
 | B1 | 儀表板 | 依日期分組的聚合、跨模組組合 |

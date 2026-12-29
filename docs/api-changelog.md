@@ -16,6 +16,15 @@
 
 ---
 
+## 2026-12-29（後端 A2：管理員登入）
+- 【新增】`POST /api/admin/auth/login`、`POST /api/admin/auth/logout`、`GET /api/admin/auth/me`，細節見 [docs/admin.md](admin.md)「A2 管理員登入的契約」；已匯出 `openapi.json`，後台前端 `npm run gen:api`
+  - cookie `tl_admin_token`：`HttpOnly`、`SameSite=Lax`、`Path=/api/admin`、8 小時（不會自動延長）
+  - 新的錯誤碼 `40103` 帳號已停用（密碼正確才會出現），請加翻譯
+  - 玩家的 `tl_token` 打 `/api/admin/**` 是 `40100`；管理員的 token 也不能當玩家用
+- 本機要有管理員：啟動後端時設 `ADMIN_BOOTSTRAP_USERNAME`、`ADMIN_BOOTSTRAP_PASSWORD`（至少 12 個字元），`admins` 是空的才會建立
+- 遊戲端不受影響：玩家的 API、cookie 都沒變
+- 【已完成】（後台前端，2026-12-29）Element Plus / vue-i18n / Pinia / Router 初始化、側邊選單 + 頂欄版面、登入頁、axios 封裝與攔截器、路由守衛、zh-TW / en 切換；目錄結構寫在 `admin/CLAUDE.md`。原本的待辦：照契約先做：登入頁、Pinia 的管理員狀態、啟動時打 `/me`、axios 攔截器（`40100`、`40102` → 清狀態導去登入；`40300` → 沒權限），錯誤碼 `40001`、`40101`、`40103` 的 zh-TW / en 翻譯
+
 ## 2026-10-25（規劃：後台管理，後台前端改成獨立的 Vue 專案）
 - 後台管理開始做（階段 3），設計在 [docs/admin.md](admin.md)：管理員是獨立的 `admins` 集合、三級角色 `VIEWER` / `OPERATOR` / `SUPER_ADMIN`、獨立的登入 cookie `tl_admin_token`、審計日誌；這一輪後端做階段 A（登入、權限、管理員帳號、審計）+ B（儀表板、期數監控，唯讀）
 - **後台前端不放在 Next.js 裡**，改成根目錄的獨立專案 `admin/`：**Vite + Vue 3 + TypeScript + Element Plus + vue-i18n + Pinia + Vue Router + axios**，本機 http://localhost:3200，做 zh-TW / en 的 i18n
