@@ -83,6 +83,12 @@ export const router = createRouter({
           meta: { title: "nav.system", role: "OPERATOR" },
         },
         {
+          path: "bots",
+          name: "bots",
+          component: () => import("@/views/BotsView.vue"),
+          meta: { title: "nav.bots", role: "SUPER_ADMIN" },
+        },
+        {
           path: "admins",
           name: "admins",
           component: () => import("@/views/AdminsView.vue"),

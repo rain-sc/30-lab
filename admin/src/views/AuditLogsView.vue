@@ -22,6 +22,7 @@ const ACTIONS: AuditAction[] = [
   "ANNOUNCEMENT_UPDATE",
   "ANNOUNCEMENT_DELETE",
   "EXPORT_CSV",
+  "BOTS_UPDATE",
 ];
 
 const { t, te, locale } = useI18n();

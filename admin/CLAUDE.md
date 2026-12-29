@@ -27,13 +27,13 @@
 
 ```
 src/
-├── api/          http.ts（axios、ApiError、40100/40102 → onSessionLost）、auth.ts（登入）、admins.ts（管理員帳號）、auditLogs.ts（審計日誌）、dashboard.ts、draws.ts、players.ts、tickets.ts、settings.ts、system.ts、reports.ts
-├── composables/  useFieldErrors.ts（表單錯誤：40001 對到欄位，其他顯示在表單上方）
+├── api/          http.ts（axios、ApiError、40100/40102 → onSessionLost）、auth.ts（登入）、admins.ts（管理員帳號）、auditLogs.ts（審計日誌）、dashboard.ts、draws.ts、players.ts、tickets.ts、settings.ts、system.ts、reports.ts、bots.ts
+├── composables/  useFieldErrors.ts（表單錯誤：40001 對到欄位，其他顯示在表單上方）、useExcludeBots.ts（儀表板、報表共用的「排除機器人」開關，存 localStorage）
 ├── stores/       index.ts（共用的 pinia 實例）、auth.ts（登入的管理員、hasRole、ensureLoaded）
 ├── router/       路由、守衛（未登入 → /login?redirect=…；meta.role 擋角色）、onSessionLost 的處理
 ├── i18n/         index.ts（setLocale、apiErrorText、violationText）、locales/zh-TW.ts、en.ts（en 的型別 = zh-TW，key 少了會報錯）
 ├── layouts/      AdminLayout.vue（側邊選單 + 頂欄）
-├── views/        LoginView、DashboardView、DrawsView、ReportsView、SettingsView（任何角色看，SUPER_ADMIN 改）、PlayersView、PlayerDetailView、TicketsView、SystemView（OPERATOR）、AdminsView、AuditLogsView（SUPER_ADMIN）、ForbiddenView、NotFoundView
+├── views/        LoginView、DashboardView、DrawsView、ReportsView、SettingsView（任何角色看，SUPER_ADMIN 改）、PlayersView、PlayerDetailView、TicketsView、SystemView（OPERATOR）、AdminsView、AuditLogsView、BotsView（SUPER_ADMIN）、ForbiddenView、NotFoundView
 ├── components/   LocaleSwitch.vue、ExportButton.vue（匯出 CSV：自動帶 tz、lang，提示筆數 / 截斷）、NumberBalls.vue（號碼球，可標出中了的號碼）、TicketList.vue + TicketDetailDrawer.vue（注單列表，注單查詢頁和玩家詳情共用）、charts/echarts.ts（ECharts 註冊 + CHART_COLORS）
 ├── utils/        datetime.ts（UTC ISO → 本地時間）、number.ts（千分位、正負號、百分比）
 └── types/api.d.ts  npm run gen:api 產生，不要手改
@@ -44,7 +44,7 @@ src/
 - 本地日期（報表的 from / to）不要用 `toISOString().slice(0, 10)`：那是 UTC 的日期，台灣早上 8 點前會差一天
 - PATCH 只送有改的欄位（見 `AdminsView` 的 `changes()`）
 - 危險的操作（停用、踢下線）先 `ElMessageBox.confirm`；調整積分每次開視窗產生新的 `requestId`（`crypto.randomUUID()`），重送同一個後端只會調整一次（`40906`）
-- 選單依角色顯示：任何角色（儀表板、期數、報表、遊戲設定）、`OPERATOR`（玩家、注單、維護與公告）、`SUPER_ADMIN`（管理員、審計）；子頁（`/players/:id`）靠 `AdminLayout` 的 `activeMenu` 亮對應的選單
+- 選單依角色顯示：任何角色（儀表板、期數、報表、遊戲設定）、`OPERATOR`（玩家、注單、維護與公告）、`SUPER_ADMIN`（管理員、審計、機器人）；子頁（`/players/:id`）靠 `AdminLayout` 的 `activeMenu` 亮對應的選單
 - 新頁面：在 `router/index.ts` 加路由（`meta.title` 是 i18n key、`meta.role` 是最低角色），在 `AdminLayout.vue` 的選單加一項
 - `tsconfig` 開了 `erasableSyntaxOnly`：不能用 `enum`、建構子參數屬性（`constructor(readonly x)`）
 - 圖表配色用 `CHART_COLORS`：顏色跟著「是什麼」走（投注額藍、派彩橘），不是跟著順序；不同單位（積分、人數）分兩張圖，不用雙軸；圖表旁邊要有表格檢視

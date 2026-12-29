@@ -10,7 +10,7 @@ export type WalletTransactionType = AdminWalletTransaction["type"];
 export type TransactionPage = components["schemas"]["PageResultAdminWalletTransactionResponse"];
 export type AdjustPointsResponse = components["schemas"]["AdjustPointsResponse"];
 
-export const searchPlayers = (params: { keyword?: string; disabled?: boolean; page: number; size: number }) =>
+export const searchPlayers = (params: { keyword?: string; disabled?: boolean; bot?: boolean; page: number; size: number }) =>
   request<PlayerPage>({ method: "GET", url: "/admin/players", params });
 
 export const getPlayer = (id: string) =>

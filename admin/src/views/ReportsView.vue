@@ -4,6 +4,7 @@ import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { getDailyReport, getDrawReport, type DailyReport, type DrawReportRow } from "@/api/reports";
 import ExportButton from "@/components/ExportButton.vue";
+import { useExcludeBots } from "@/composables/useExcludeBots";
 import NumberBalls from "@/components/NumberBalls.vue";
 import { apiErrorText, tc } from "@/i18n";
 import { formatDateTime } from "@/utils/datetime";
@@ -11,6 +12,7 @@ import { formatInt, formatPercent, formatSigned } from "@/utils/number";
 
 const { t, locale } = useI18n();
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const excludeBots = useExcludeBots();
 const int = (v: number) => formatInt(v, locale.value);
 const signed = (v: number) => formatSigned(v, locale.value);
 const ratio = (v: number | null | undefined) => (v == null ? "—" : formatPercent(v, locale.value));
@@ -38,7 +40,7 @@ async function loadDaily() {
   dailyLoading.value = true;
   dailyError.value = "";
   try {
-    daily.value = await getDailyReport(dailyRange.value[0], dailyRange.value[1], tz);
+    daily.value = await getDailyReport(dailyRange.value[0], dailyRange.value[1], tz, excludeBots.value);
   } catch (e) {
     dailyError.value = apiErrorText(e);
   } finally {
@@ -115,7 +117,8 @@ onMounted(() => {
             :end-placeholder="t('audit.to')"
           />
           <el-button type="primary" :loading="dailyLoading" @click="loadDaily">{{ t("audit.search") }}</el-button>
-          <ExportButton url="/admin/exports/daily-report" :params="() => ({ from: dailyRange[0], to: dailyRange[1] })" />
+          <el-switch v-model="excludeBots" :active-text="t('bots.exclude')" @change="loadDaily" />
+          <ExportButton url="/admin/exports/daily-report" :params="() => ({ from: dailyRange[0], to: dailyRange[1], excludeBots })" />
           <span class="reports-note">{{ t("reports.dailyHint", { tz }) }}</span>
         </div>
         <el-alert v-if="dailyError" :title="dailyError" type="error" show-icon :closable="false" class="reports-alert" />

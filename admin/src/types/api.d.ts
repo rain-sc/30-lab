@@ -40,6 +40,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/bots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 機器人的設定和目前狀態（這期進度、最近動態） */
+        get: operations["get_1"];
+        /** 開始 / 停止機器人、設定數量（1～100）；後端每秒讀一次，最晚 1 秒生效 */
+        put: operations["update_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/announcements/{id}": {
         parameters: {
             query?: never;
@@ -49,7 +67,7 @@ export interface paths {
         };
         get?: never;
         /** 修改公告（整筆取代） */
-        put: operations["update_1"];
+        put: operations["update_2"];
         post?: never;
         /** 刪除公告 */
         delete: operations["delete"];
@@ -264,7 +282,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** 停用 / 重新啟用玩家（停用會同時踢下線，被停用的人登入是 40103） */
-        patch: operations["update_2"];
+        patch: operations["update_3"];
         trace?: never;
     };
     "/api/admin/admins/{id}": {
@@ -281,7 +299,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** 修改管理員（只改有帶的欄位；改角色、停用、重設密碼會讓對方立刻登出；不能改自己的角色、狀態、密碼） */
-        patch: operations["update_3"];
+        patch: operations["update_4"];
         trace?: never;
     };
     "/api/wallet": {
@@ -972,6 +990,136 @@ export interface components {
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["MaintenanceResponse"];
         };
+        UpdateBotsRequest: {
+            /** @description true = 開始、false = 停止（還沒送出的下注會取消） */
+            enabled: boolean;
+            /**
+             * Format: int32
+             * @description 機器人數量 1～100
+             */
+            count: number;
+        };
+        AdminBotResponse: {
+            config: components["schemas"]["Config"];
+            status: components["schemas"]["BotStatus"];
+        };
+        BotEvent: {
+            /** Format: date-time */
+            at: string;
+            /**
+             * @description ROSTER（機器人準備好）、DAILY_BONUS（簽到）、DRAW_PLANNED（這期幾個會下注）、DRAW_TOO_LATE（離截止太近不下）、BET、SKIP_BALANCE（積分不足）、SKIP_CLOSED（已截止）、SKIP_MAINTENANCE（維護中）、SKIP_DISABLED（帳號被停用）、FAIL（其他錯誤，看 errorCode）、DRAW_DONE（這期下完）、STOPPED（停止，取消還沒送出的）
+             * @enum {string}
+             */
+            type: "ROSTER" | "DAILY_BONUS" | "DRAW_PLANNED" | "DRAW_TOO_LATE" | "BET" | "SKIP_BALANCE" | "SKIP_CLOSED" | "SKIP_MAINTENANCE" | "SKIP_DISABLED" | "FAIL" | "DRAW_DONE" | "STOPPED";
+            drawNo?: string | null;
+            username?: string | null;
+            nickname?: string | null;
+            /**
+             * Format: int64
+             * @description BET：注數；DRAW_DONE：總注數
+             */
+            lines?: number | null;
+            /**
+             * Format: int64
+             * @description BET：花了多少；DRAW_DONE：總投注額
+             */
+            amount?: number | null;
+            /**
+             * Format: int64
+             * @description BET / SKIP_BALANCE：下注後（或目前）的餘額
+             */
+            balance?: number | null;
+            /**
+             * Format: int32
+             * @description ROSTER：機器人數；DAILY_BONUS：領到的人數；DRAW_PLANNED：會下注的人數；DRAW_DONE：注單數
+             */
+            count?: number | null;
+            /**
+             * Format: int32
+             * @description FAIL 的錯誤碼
+             */
+            errorCode?: number | null;
+        };
+        BotStatus: {
+            /** @description 背景工作最近 5 秒內有跑（後端用 app.scheduling.enabled=false 啟動時是 false） */
+            alive: boolean;
+            /**
+             * Format: date-time
+             * @description 最後一次跑的時間
+             */
+            lastTickAt?: string | null;
+            /**
+             * Format: int32
+             * @description 準備好的機器人數
+             */
+            rosterSize: number;
+            /** @description 這一期 */
+            currentDraw?: components["schemas"]["DrawProgress"];
+            /** @description 最近的動態，新的在前（最多 200 則） */
+            events: components["schemas"]["BotEvent"][];
+        };
+        Config: {
+            /** @description 開著：後端每秒讓機器人簽到、下注 */
+            enabled: boolean;
+            /**
+             * Format: int32
+             * @description 機器人數量（bot_001 ～ bot_{count}）
+             */
+            count: number;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /** @description 最後修改的管理員帳號 */
+            updatedBy?: string | null;
+        };
+        DrawProgress: {
+            drawNo: string;
+            /**
+             * Format: int32
+             * @description 這期會下注的機器人
+             */
+            planned: number;
+            /**
+             * Format: int32
+             * @description 還沒輪到的
+             */
+            pending: number;
+            /**
+             * Format: int32
+             * @description 下注成功
+             */
+            placed: number;
+            /**
+             * Format: int32
+             * @description 略過（積分不足、已截止、維護中、被停用）
+             */
+            skipped: number;
+            /**
+             * Format: int32
+             * @description 失敗（其他錯誤）
+             */
+            failed: number;
+            /**
+             * Format: int64
+             * @description 注數
+             */
+            lines: number;
+            /**
+             * Format: int64
+             * @description 投注額
+             */
+            amount: number;
+        };
+        ResultAdminBotResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdminBotResponse"];
+        };
         AnnouncementRequest: {
             /** @description 標題（中文），去掉頭尾空白後 1–60 字 */
             titleZh: string;
@@ -1472,6 +1620,8 @@ export interface components {
              * @description 停用的時間
              */
             disabledAt?: string | null;
+            /** @description 機器人帳號 */
+            bot: boolean;
             /**
              * Format: date-time
              * @description 註冊時間
@@ -2825,7 +2975,7 @@ export interface components {
              * @description 動作代碼（翻譯在前端）
              * @enum {string}
              */
-            action: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV";
+            action: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE";
             /** @description 是否成功 */
             success: boolean;
             /**
@@ -3030,7 +3180,51 @@ export interface operations {
             };
         };
     };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminBotResponse"];
+                };
+            };
+        };
+    };
     update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBotsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminBotResponse"];
+                };
+            };
+        };
+    };
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -3441,7 +3635,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3467,7 +3661,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -3877,6 +4071,8 @@ export interface operations {
                  * @example Asia/Taipei
                  */
                 tz?: string;
+                /** @description true = 不算機器人 */
+                excludeBots?: boolean;
             };
             header?: never;
             path?: never;
@@ -3902,6 +4098,8 @@ export interface operations {
                 keyword?: string;
                 /** @description true = 只看停用的、false = 只看啟用的；不帶 = 全部 */
                 disabled?: boolean;
+                /** @description true = 只看機器人、false = 只看真人；不帶 = 全部 */
+                bot?: boolean;
                 page?: number;
                 size?: number;
             };
@@ -3979,6 +4177,7 @@ export interface operations {
             query?: {
                 keyword?: string;
                 disabled?: boolean;
+                bot?: boolean;
                 tz?: string;
                 lang?: string;
             };
@@ -4056,6 +4255,7 @@ export interface operations {
                 to: string;
                 tz?: string;
                 lang?: string;
+                excludeBots?: boolean;
             };
             header?: never;
             path?: never;
@@ -4077,7 +4277,7 @@ export interface operations {
     auditLogs: {
         parameters: {
             query?: {
-                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV";
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE";
                 actorId?: string;
                 success?: boolean;
                 /** @description 起（含），UTC ISO */
@@ -4160,6 +4360,8 @@ export interface operations {
                  * @example Asia/Taipei
                  */
                 tz?: string;
+                /** @description true = 不算機器人 */
+                excludeBots?: boolean;
             };
             header?: never;
             path?: never;
@@ -4185,6 +4387,8 @@ export interface operations {
                 from: string;
                 /** @description 迄（不含），UTC ISO */
                 to: string;
+                /** @description true = 不算機器人（流水、注單、註冊） */
+                excludeBots?: boolean;
             };
             header?: never;
             path?: never;
@@ -4226,7 +4430,7 @@ export interface operations {
     search_2: {
         parameters: {
             query?: {
-                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV";
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE";
                 /** @description 操作者 id */
                 actorId?: string;
                 success?: boolean;

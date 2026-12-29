@@ -188,6 +188,7 @@ onMounted(() => {
             <el-tag :type="detail.player.disabled ? 'danger' : 'success'" effect="plain">
               {{ detail.player.disabled ? t("admins.disabled") : t("admins.enabled") }}
             </el-tag>
+            <el-tag v-if="detail.player.bot" type="info">{{ t("players.bot") }}</el-tag>
             <el-tag :type="detail.online ? 'primary' : 'info'" effect="plain">
               {{ detail.online ? t("players.online") : t("players.offline") }}
             </el-tag>

@@ -14,7 +14,9 @@ const router = useRouter();
 const int = (v: number) => formatInt(v, locale.value);
 const time = (iso: string) => formatDateTime(iso, locale.value);
 
-const filters = reactive({ keyword: "", status: "" as "" | "enabled" | "disabled" });
+const filters = reactive({ keyword: "", status: "" as "" | "enabled" | "disabled", kind: "" as "" | "human" | "bot" });
+/** 篩選的 bot 參數：不選 = 全部 */
+const botParam = () => (filters.kind === "" ? undefined : filters.kind === "bot");
 const rows = ref<AdminPlayer[]>([]);
 const total = ref(0);
 const page = ref(1);
@@ -29,6 +31,7 @@ async function load() {
     const data = await searchPlayers({
       keyword: filters.keyword.trim() || undefined,
       disabled: filters.status === "" ? undefined : filters.status === "disabled",
+      bot: botParam(),
       page: page.value,
       size: size.value,
     });
@@ -61,11 +64,17 @@ onMounted(load);
           <el-option :label="t('admins.disabled')" value="disabled" />
         </el-select>
       </el-form-item>
+      <el-form-item :label="t('players.kind')">
+        <el-select v-model="filters.kind" :placeholder="t('audit.all')" clearable style="width: 110px">
+          <el-option :label="t('players.human')" value="human" />
+          <el-option :label="t('players.bot')" value="bot" />
+        </el-select>
+      </el-form-item>
       <el-form-item>
         <el-button type="primary" native-type="submit">{{ t("audit.search") }}</el-button>
         <ExportButton
           url="/admin/exports/players"
-          :params="() => ({ keyword: filters.keyword.trim() || undefined, disabled: filters.status === '' ? undefined : filters.status === 'disabled' })"
+          :params="() => ({ keyword: filters.keyword.trim() || undefined, disabled: filters.status === '' ? undefined : filters.status === 'disabled', bot: botParam() })"
         />
       </el-form-item>
     </el-form>
@@ -82,7 +91,12 @@ onMounted(load);
       class="players-table"
       @row-click="(row: AdminPlayer) => router.push({ name: 'player', params: { id: row.id } })"
     >
-      <el-table-column prop="username" :label="t('admins.username')" min-width="130" />
+      <el-table-column :label="t('admins.username')" min-width="150">
+        <template #default="{ row }">
+          {{ row.username }}
+          <el-tag v-if="row.bot" size="small" type="info" class="players-bot">{{ t("players.bot") }}</el-tag>
+        </template>
+      </el-table-column>
       <el-table-column prop="nickname" :label="t('players.nickname')" min-width="130" />
       <el-table-column :label="t('players.balance')" align="right" min-width="110">
         <template #default="{ row }">{{ int(row.balance) }}</template>
@@ -114,6 +128,9 @@ onMounted(load);
 <style scoped>
 .players-filters {
   margin-bottom: 8px;
+}
+.players-bot {
+  margin-left: 6px;
 }
 .players-alert {
   margin-bottom: 16px;

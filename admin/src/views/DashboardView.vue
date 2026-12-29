@@ -6,6 +6,7 @@ import VChart from "vue-echarts";
 import type { EChartsOption } from "echarts";
 import { getSummary, getTrend, type DashboardSummary, type DashboardTrend } from "@/api/dashboard";
 import { CHART_COLORS } from "@/components/charts/echarts";
+import { useExcludeBots } from "@/composables/useExcludeBots";
 import { apiErrorText, tc } from "@/i18n";
 import { useAuthStore } from "@/stores/auth";
 import { formatInt, formatPercent, formatSigned } from "@/utils/number";
@@ -13,6 +14,7 @@ import { formatInt, formatPercent, formatSigned } from "@/utils/number";
 const { t, locale } = useI18n();
 const auth = useAuthStore();
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const excludeBots = useExcludeBots();
 
 const int = (v: number) => formatInt(v, locale.value);
 
@@ -40,7 +42,7 @@ async function loadSummary() {
   summaryError.value = "";
   try {
     const { from, to } = localRange(RANGE_DAYS[range.value]);
-    summary.value = await getSummary(from, to);
+    summary.value = await getSummary(from, to, excludeBots.value);
   } catch (e) {
     summaryError.value = apiErrorText(e);
   } finally {
@@ -94,7 +96,7 @@ async function loadTrend() {
   trendLoading.value = true;
   trendError.value = "";
   try {
-    trend.value = await getTrend(trendDays.value, timeZone);
+    trend.value = await getTrend(trendDays.value, timeZone, excludeBots.value);
   } catch (e) {
     trendError.value = apiErrorText(e);
   } finally {
@@ -103,6 +105,10 @@ async function loadTrend() {
 }
 
 watch(trendDays, loadTrend);
+watch(excludeBots, () => {
+  void loadSummary();
+  void loadTrend();
+});
 
 /** x 軸只顯示 MM-DD */
 const shortDate = (date: string) => date.slice(5);
@@ -198,6 +204,7 @@ onMounted(() => {
               <el-radio-button value="7d">{{ t("dashboard.range.7d") }}</el-radio-button>
               <el-radio-button value="30d">{{ t("dashboard.range.30d") }}</el-radio-button>
             </el-radio-group>
+            <el-switch v-model="excludeBots" size="small" :active-text="t('bots.exclude')" />
             <el-button size="small" :loading="summaryLoading" @click="loadSummary">{{ t("dashboard.refresh") }}</el-button>
           </div>
         </div>
