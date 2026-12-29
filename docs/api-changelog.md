@@ -16,6 +16,12 @@
 
 ---
 
+## 2026-12-29（後台：資料清理）
+- 【新增】`GET / PUT /api/admin/cleanup`、`POST /api/admin/cleanup/run`（`SUPER_ADMIN`）：資料庫用量、自動清理設定、立即清理；細節見 [admin.md「資料清理」](admin.md#資料清理已完成)。已匯出 `openapi.json`
+- 新的錯誤碼 `40907`（清理正在進行中）、審計動作 `CLEANUP_UPDATE`、`CLEANUP_RUN`；後台前端已加翻譯
+- 只清**機器人**超過 14 天的已結算注單和下注 / 派彩流水，清之前存每小時摘要，儀表板和每日報表數字不變
+- 遊戲端：API 不變。清掉的那幾期，`GET /api/draws/{drawNo}/winners` 不會再列出機器人；機器人的積分紀錄只剩最近 14 天
+
 ## 2026-12-29（彈幕：下注、中獎即時推播）
 - 【新增】WebSocket topic `/topic/feed`（不用登入）：`{ type: "BET" | "WIN", at, drawNo, nickname, betType, lines, amount, tier }`
   - `BET`：有人下注成功（`lines` 注數、`amount` 投注額）；重送同一張注單不會再推

@@ -392,6 +392,25 @@
 
 `tools/bot-players/bots.mjs` 留著，當成「像真人一樣打 HTTP API」的壓力測試工具；平常用後台的機器人。兩個同時開會用到同一批帳號（`bot_001`…），不要同時開。
 
+## 資料清理（已完成）
+
+Atlas 免費版只有 512 MB，機器人每 5 分鐘下一輪注，注單（一張約 2.4 KB，大部分是 `lines` / `results`）和流水會一直長。新的 `cleanup` 模組負責清理，後台選單「資料清理」（`SUPER_ADMIN`）。
+
+| 方法 | 路徑 | 角色 | Body | 成功的 `data` |
+|---|---|---|---|---|
+| GET | `/api/admin/cleanup` | `SUPER_ADMIN` | | `{ config, usage, preview, running, lastRun }` |
+| PUT | `/api/admin/cleanup` | `SUPER_ADMIN` | `{ autoEnabled, retentionDays (7–365), thresholdPercent (50–95), quotaMb }` | 同上 |
+| POST | `/api/admin/cleanup/run` | `SUPER_ADMIN` | | 同上（`running: true`）；已經在跑是 `40907` |
+
+- **只清機器人**（`User.bot`）、**已結算**、**超過保留天數**（預設 14 天）的注單，和它們的 `BET` / `PAYOUT` 流水。真人的資料、還沒結算的注單、註冊 / 簽到 / 調整流水都不動（後者靠 `type + refId` 唯一索引防重複領取，刪了可能再領一次）。錢包餘額存在 `wallets`，不受影響
+- **刪之前存摘要**：每個 UTC 小時一筆，`ticket_rollups`（各玩法的注單數、注數、金額 + 那一小時下過注的 `userIds`）、`wallet_rollups`（各種流水的加總）。`TicketStatsService` / `WalletStatsService` 算儀表板、趨勢圖、每日報表時會加回去，**數字跟清理前一樣**，下注人數也能跨小時去重（`CleanupServiceIntegrationTest` 驗證清理前後一模一樣）。摘要只有機器人的資料，所以「排除機器人」時不加
+- **清掉就查不到的**：注單查詢、每期報表、期數詳情的玩法統計、每期中獎名單（遊戲端）裡那幾期的機器人部分；機器人的積分紀錄、最近 10 次中獎。半小時時區（例如印度）的每日報表會有一點誤差（摘要是整點）
+- **一次一小時、同一個交易**：摘要 `$inc` 上去和刪除一起 commit，中途失敗不會重複算或少算；同一小時分兩次清也會加在一起
+- **自動清理**：`CleanupScheduler` 用自己的執行緒，啟動 3 分鐘後、之後每 60 分鐘檢查一次；`autoEnabled` 開著而且 用量 ≥ 門檻（預設 80%）才清。測試（`app.scheduling.enabled=false`）不啟動
+- **手動清理**：後台按「立即清理」在背景跑（避免 Vercel 轉發逾時），頁面每 3 秒讀一次直到 `running: false`
+- **用量** = `dbStats` 的 `dataSize + indexSize`（未壓縮，比較保守）；另外列出 `storageSize` 和各集合大小（`$collStats`，查不到就只有筆數）。刪掉資料後 `dataSize` 會馬上變小，磁碟空間（`storageSize`）和索引不一定會馬上縮，但會留給之後的寫入用
+- 設定和最後一次結果存在 `cleanup_config`（`_id: "main"`）；審計動作 `CLEANUP_UPDATE`（設定）、`CLEANUP_RUN`（清理前預估的 `{ tickets, transactions, cutoff }`）
+
 ## 後端步驟
 
 | 步驟 | 內容 | 新學的東西 |

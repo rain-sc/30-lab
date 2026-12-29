@@ -43,6 +43,7 @@ async function logout() {
           <el-menu-item index="/admins">{{ t("nav.admins") }}</el-menu-item>
           <el-menu-item index="/audit-logs">{{ t("nav.auditLogs") }}</el-menu-item>
           <el-menu-item index="/bots">{{ t("nav.bots") }}</el-menu-item>
+          <el-menu-item index="/cleanup">{{ t("nav.cleanup") }}</el-menu-item>
         </template>
       </el-menu>
     </el-aside>

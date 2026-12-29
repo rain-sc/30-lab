@@ -29,6 +29,7 @@ public enum ErrorCode {
     // 後台
     ADMIN_SELF_CHANGE(40905, "不能修改自己的角色、狀態或密碼"),
     ADJUSTMENT_DUPLICATED(40906, "這筆積分調整已經送出過"),
+    CLEANUP_RUNNING(40907, "資料清理正在進行中"),
 
     // 下注
     TOO_MANY_LINES(40002, "注數超過上限"),

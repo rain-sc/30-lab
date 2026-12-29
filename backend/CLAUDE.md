@@ -33,6 +33,7 @@ com.thirtylab
 ├── settings/      遊戲設定：獎金、下注上限、獎勵的版本（下一期生效，見 docs/admin.md「階段 D」）；其他模組透過 GameSettingsService 讀
 ├── system/        維護模式、公告（公開 API + 後台用的 Service）
 ├── feed/          彈幕：聽 TicketPlacedEvent、DrawSettledEvent（Spring 應用程式事件），推 /topic/feed
+├── cleanup/     資料清理：用量超過門檻（或後台手動）時清機器人的舊注單、流水；刪之前各模組存每小時摘要（TicketArchiveService、WalletArchiveService），統計會加回去
 ├── bots/          機器人玩家（後台開關；BotEngine 是邏輯、BotRunner 用自己的執行緒每秒跑一次）
 └── admin/         後台：管理員、審計（@Audited + AOP）、儀表板、玩家管理…（只組合其他模組的 Service）
 ```

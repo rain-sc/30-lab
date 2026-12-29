@@ -23,4 +23,8 @@ public enum AuditAction {
     EXPORT_CSV,
     /** 機器人的開關、數量 */
     BOTS_UPDATE,
+    /** 資料清理的設定（自動清理開關、保留天數、門檻、容量） */
+    CLEANUP_UPDATE,
+    /** 手動執行資料清理（detail 是清理前預估的筆數） */
+    CLEANUP_RUN,
 }

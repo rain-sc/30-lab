@@ -40,6 +40,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 資料庫用量、清理設定、現在清會刪幾筆、最後一次清理的結果 */
+        get: operations["get_1"];
+        /** 修改清理設定（自動清理開關、保留天數、門檻、容量）；馬上生效 */
+        put: operations["update_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/bots": {
         parameters: {
             query?: never;
@@ -48,9 +66,9 @@ export interface paths {
             cookie?: never;
         };
         /** 機器人的設定和目前狀態（這期進度、最近動態） */
-        get: operations["get_1"];
+        get: operations["get_2"];
         /** 開始 / 停止機器人、設定數量（1～100）；後端每秒讀一次，最晚 1 秒生效 */
-        put: operations["update_1"];
+        put: operations["update_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -67,7 +85,7 @@ export interface paths {
         };
         get?: never;
         /** 修改公告（整筆取代） */
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
         /** 刪除公告 */
         delete: operations["delete"];
@@ -214,6 +232,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/cleanup/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 立即清理（不管門檻）：在背景跑，回傳時 running = true；已經在跑時回 40907。刪掉的資料救不回來 */
+        post: operations["run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/auth/logout": {
         parameters: {
             query?: never;
@@ -299,7 +334,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** 停用 / 重新啟用玩家（停用會同時踢下線，被停用的人登入是 40103） */
-        patch: operations["update_3"];
+        patch: operations["update_4"];
         trace?: never;
     };
     "/api/admin/admins/{id}": {
@@ -316,7 +351,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** 修改管理員（只改有帶的欄位；改角色、停用、重設密碼會讓對方立刻登出；不能改自己的角色、狀態、密碼） */
-        patch: operations["update_4"];
+        patch: operations["update_5"];
         trace?: never;
     };
     "/api/wallet": {
@@ -1006,6 +1041,177 @@ export interface components {
             msg: string;
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["MaintenanceResponse"];
+        };
+        UpdateCleanupRequest: {
+            /** @description 自動清理開關 */
+            autoEnabled: boolean;
+            /**
+             * Format: int32
+             * @description 保留天數 7～365
+             */
+            retentionDays: number;
+            /**
+             * Format: int32
+             * @description 自動清理的門檻 50～95（%）
+             */
+            thresholdPercent: number;
+            /**
+             * Format: int32
+             * @description 資料庫容量 MB
+             */
+            quotaMb: number;
+        };
+        AdminCleanupResponse: {
+            config: components["schemas"]["CleanupSettings"];
+            usage: components["schemas"]["DbUsage"];
+            preview: components["schemas"]["CleanupPreview"];
+            /** @description true = 清理正在跑（後台每幾秒重新讀一次，直到變回 false） */
+            running: boolean;
+            /** @description 最後一次清理；從沒清過是 null */
+            lastRun?: components["schemas"]["CleanupRun"];
+        };
+        CleanupPreview: {
+            /**
+             * Format: date-time
+             * @description 現在清的話，會清掉這個時間以前的資料
+             */
+            cutoff: string;
+            /**
+             * Format: int64
+             * @description 會刪掉的機器人注單數（已結算的）
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 會刪掉的機器人下注、派彩流水數
+             */
+            transactions: number;
+        };
+        CleanupRun: {
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            finishedAt: string;
+            /**
+             * @description AUTO = 用量超過門檻自動清、MANUAL = 後台按「立即清理」
+             * @enum {string}
+             */
+            trigger: "AUTO" | "MANUAL";
+            /**
+             * Format: date-time
+             * @description 清掉這個時間以前的資料
+             */
+            cutoff: string;
+            /**
+             * Format: int64
+             * @description 刪掉的注單數
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 刪掉的積分流水數
+             */
+            transactions: number;
+            /**
+             * Format: int64
+             * @description 清理前的用量（bytes）
+             */
+            usedBytesBefore: number;
+            /**
+             * Format: int64
+             * @description 清理後的用量（bytes）
+             */
+            usedBytesAfter: number;
+            /** @description 失敗時的錯誤訊息（成功是 null；失敗前已經清掉的照樣算數） */
+            error?: string | null;
+            /** @description 執行的管理員帳號（自動清理是 null） */
+            by?: string | null;
+        };
+        CleanupSettings: {
+            /** @description 開著：每小時檢查一次，用量超過門檻就自動清 */
+            autoEnabled: boolean;
+            /**
+             * Format: int32
+             * @description 機器人資料保留幾天（7～365）
+             */
+            retentionDays: number;
+            /**
+             * Format: int32
+             * @description 用量到容量的幾 % 開始自動清（50～95）
+             */
+            thresholdPercent: number;
+            /**
+             * Format: int32
+             * @description 資料庫容量 MB（Atlas 免費版 512）
+             */
+            quotaMb: number;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /** @description 最後修改的管理員帳號 */
+            updatedBy?: string | null;
+        };
+        CollectionUsage: {
+            name: string;
+            /**
+             * Format: int64
+             * @description 筆數（估計值）
+             */
+            count: number;
+            /**
+             * Format: int64
+             * @description 資料大小；查不到是 null
+             */
+            size?: number | null;
+            /**
+             * Format: int64
+             * @description 索引大小；查不到是 null
+             */
+            indexSize?: number | null;
+        };
+        DbUsage: {
+            /**
+             * Format: int64
+             * @description 資料大小（未壓縮）
+             */
+            dataSize: number;
+            /**
+             * Format: int64
+             * @description 索引大小
+             */
+            indexSize: number;
+            /**
+             * Format: int64
+             * @description 磁碟上的大小（壓縮後）
+             */
+            storageSize: number;
+            /**
+             * Format: int64
+             * @description 用量 = dataSize + indexSize
+             */
+            usedBytes: number;
+            /**
+             * Format: int64
+             * @description 容量（設定的 quotaMb）
+             */
+            quotaBytes: number;
+            /**
+             * Format: double
+             * @description 用量佔容量的 %，小數 1 位
+             */
+            percent: number;
+            /** @description 各集合，由大到小 */
+            collections: components["schemas"]["CollectionUsage"][];
+        };
+        ResultAdminCleanupResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdminCleanupResponse"];
         };
         UpdateBotsRequest: {
             /** @description true = 開始、false = 停止（還沒送出的下注會取消） */
@@ -2999,7 +3205,7 @@ export interface components {
              * @description 動作代碼（翻譯在前端）
              * @enum {string}
              */
-            action: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE";
+            action: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE" | "CLEANUP_UPDATE" | "CLEANUP_RUN";
             /** @description 是否成功 */
             success: boolean;
             /**
@@ -3219,12 +3425,56 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ResultAdminBotResponse"];
+                    "*/*": components["schemas"]["ResultAdminCleanupResponse"];
                 };
             };
         };
     };
     update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCleanupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminCleanupResponse"];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminBotResponse"];
+                };
+            };
+        };
+    };
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -3248,7 +3498,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3525,6 +3775,26 @@ export interface operations {
             };
         };
     };
+    run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminCleanupResponse"];
+                };
+            };
+        };
+    };
     logout_1: {
         parameters: {
             query?: never;
@@ -3685,7 +3955,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -3711,7 +3981,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -4327,7 +4597,7 @@ export interface operations {
     auditLogs: {
         parameters: {
             query?: {
-                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE";
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE" | "CLEANUP_UPDATE" | "CLEANUP_RUN";
                 actorId?: string;
                 success?: boolean;
                 /** @description 起（含），UTC ISO */
@@ -4480,7 +4750,7 @@ export interface operations {
     search_2: {
         parameters: {
             query?: {
-                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE";
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE" | "CLEANUP_UPDATE" | "CLEANUP_RUN";
                 /** @description 操作者 id */
                 actorId?: string;
                 success?: boolean;

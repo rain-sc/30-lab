@@ -13,21 +13,27 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * 積分流水的統計（給後台儀表板）。金額照流水原本的正負：BET 是負數、PAYOUT / 獎勵是正數。
  * 用到索引 type_createdAt。
+ *
+ * <p>清理過的舊流水（只有機器人的下注、派彩，見 {@link WalletArchiveService}）從摘要加回來；
+ * 摘要只有機器人的資料，excludeUserIds 不是空的（= 排除機器人）時不加。
  */
 @Service
 @RequiredArgsConstructor
 public class WalletStatsService {
 
     private final MongoTemplate mongoTemplate;
+    private final WalletArchiveService archiveService;
 
     /** [from, to) 之間各種流水的加總；沒有的種類是 0 */
     public Map<WalletTransactionType, Long> sumByType(Instant from, Instant to) {
@@ -47,6 +53,13 @@ public class WalletStatsService {
         for (Document d : mongoTemplate.aggregate(aggregation, WalletTransaction.class, Document.class)) {
             sums.put(WalletTransactionType.valueOf(d.getString("_id")), ((Number) d.get("amount")).longValue());
         }
+        if (excludeUserIds.isEmpty()) {
+            for (Document r : archiveService.rollups(from, to)) {
+                Document amounts = r.get("amounts", Document.class);
+                amounts.forEach((type, amount) ->
+                        sums.merge(WalletTransactionType.valueOf(type), ((Number) amount).longValue(), Long::sum));
+            }
+        }
         return sums;
     }
 
@@ -64,13 +77,25 @@ public class WalletStatsService {
                                 .append("type", "$type"))
                         .append("amount", new Document("$sum", "$amount")))));
 
-        return mongoTemplate.aggregate(aggregation, WalletTransaction.class, Document.class).getMappedResults().stream()
-                .map(d -> {
-                    Document id = d.get("_id", Document.class);
-                    return new DailyAmount(id.getString("date"), WalletTransactionType.valueOf(id.getString("type")),
-                            ((Number) d.get("amount")).longValue());
-                })
-                .toList();
+        // key：日期 + 種類；同一天同一種可能同時有流水和摘要，要加在一起（呼叫的地方是用 put 放進 Map 的）
+        Map<String, DailyAmount> merged = new LinkedHashMap<>();
+        for (Document d : mongoTemplate.aggregate(aggregation, WalletTransaction.class, Document.class)) {
+            Document id = d.get("_id", Document.class);
+            add(merged, id.getString("date"), WalletTransactionType.valueOf(id.getString("type")), ((Number) d.get("amount")).longValue());
+        }
+        if (excludeUserIds.isEmpty()) {
+            for (Document r : archiveService.rollups(from, to)) {
+                String date = LocalDate.ofInstant(r.getDate("hour").toInstant(), zone).toString();
+                r.get("amounts", Document.class).forEach((type, amount) ->
+                        add(merged, date, WalletTransactionType.valueOf(type), ((Number) amount).longValue()));
+            }
+        }
+        return List.copyOf(merged.values());
+    }
+
+    private static void add(Map<String, DailyAmount> merged, String date, WalletTransactionType type, long amount) {
+        merged.merge(date + "|" + type, new DailyAmount(date, type, amount),
+                (a, b) -> new DailyAmount(date, type, a.amount() + b.amount()));
     }
 
     private static Criteria range(Instant from, Instant to, Collection<String> excludeUserIds) {
