@@ -6,7 +6,7 @@ import VChart from "vue-echarts";
 import type { EChartsOption } from "echarts";
 import { getSummary, getTrend, type DashboardSummary, type DashboardTrend } from "@/api/dashboard";
 import { CHART_COLORS } from "@/components/charts/echarts";
-import { apiErrorText } from "@/i18n";
+import { apiErrorText, tc } from "@/i18n";
 import { useAuthStore } from "@/stores/auth";
 import { formatInt, formatPercent, formatSigned } from "@/utils/number";
 
@@ -228,7 +228,7 @@ onMounted(() => {
         </template>
         <el-table :data="betTypeRows" size="small">
           <el-table-column :label="t('dashboard.betType')" min-width="80">
-            <template #default="{ row }">{{ t(`betType.${row.betType}`) }}</template>
+            <template #default="{ row }">{{ tc("betType", row.betType) }}</template>
           </el-table-column>
           <el-table-column :label="t('dashboard.tickets')" align="right">
             <template #default="{ row }">{{ int(row.tickets) }}</template>

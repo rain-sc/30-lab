@@ -95,9 +95,21 @@ node tools/bot-players/bots.mjs                       # （可選）80 個機器
 | [docs/learning/project-workflow.md](docs/learning/project-workflow.md) | 架構圖、流程圖、API / 事件 / 錯誤碼總表、開發工作流程 |
 | [backend/CLAUDE.md](backend/CLAUDE.md) | 後端約定 |
 | [frontend/CLAUDE.md](frontend/CLAUDE.md) | 前端約定 |
+| [admin/CLAUDE.md](admin/CLAUDE.md) | 後台前端約定（目錄結構、API 封裝、匯出、選單權限） |
 
 ## 目前進度
 
 **階段 1：遊戲主流程**。後端的帳戶、開獎、錢包、下注、結算（判獎、派彩、頭獎彩池）模組已完成，從註冊、下注到開獎派彩整條流程已打通；玩法有單式、複式、膽拖；另外有冷熱號碼、每日簽到、排行榜（今日 / 本週中獎、富豪榜，含最近 10 次中獎）、每期獎級統計與中獎名單、遊戲規則（獎級、中獎組合數）的 API；前後端交接見 [docs/api-changelog.md](docs/api-changelog.md)。
 開獎攪珠動畫方案已確定，見 [docs/draw-animation.md](docs/draw-animation.md)（含後端需要配合的事項）。
 前端：遊戲端主流程已全部接上後端（登入 / 註冊、期數與開獎推播、3D 開獎舞台、開獎紀錄、下注、我的注單、積分與積分紀錄、結算派彩、頭獎彩池），已經沒有示例資料；細節見 [frontend/CLAUDE.md](frontend/CLAUDE.md)。
+
+**階段 3：後台管理（A～E 已完成，2026-12-29）**。後端和後台前端（`admin/`）都完成，設計與 API 見 [docs/admin.md](docs/admin.md)：
+- A：管理員登入（獨立的 cookie 和 filter chain）、三級角色權限、管理員帳號管理、審計日誌（`@Audited` + AOP）
+- B：儀表板（總覽、玩法佔比、每日趨勢圖）、期數監控（卡住標示、自動更新）
+- C：玩家管理（搜尋、停用 + 踢下線、手動調整積分）、注單查詢
+- D：遊戲設定改成**有版本、下一期生效**（獎金、下注上限、獎勵；結構性設定仍在設定檔）、維護模式（只停止下注）、公告
+- E：每日 / 每期報表、CSV 匯出（含公式注入防護、匯出也記審計）
+
+**待辦**：
+- 遊戲端要配合的【待前端】（見 [docs/api-changelog.md](docs/api-changelog.md) 2026-12-29 的幾筆）：維護橫幅、公告、錯誤碼 `40103` / `50301` 的翻譯、積分紀錄的 `ADJUSTMENT` 類型；可選：WebSocket 的 `KICKED` 事件
+- 後台上線：Vercel 另開一個專案（Root Directory `admin`，rewrites 轉 `/api` 到 Render）、Render 設 `ADMIN_BOOTSTRAP_USERNAME` / `ADMIN_BOOTSTRAP_PASSWORD`；`docs/deploy.md` 還沒寫後台的部分

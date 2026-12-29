@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { getDailyReport, getDrawReport, type DailyReport, type DrawReportRow } from "@/api/reports";
 import ExportButton from "@/components/ExportButton.vue";
 import NumberBalls from "@/components/NumberBalls.vue";
-import { apiErrorText } from "@/i18n";
+import { apiErrorText, tc } from "@/i18n";
 import { formatDateTime } from "@/utils/datetime";
 import { formatInt, formatPercent, formatSigned } from "@/utils/number";
 
@@ -187,7 +187,7 @@ onMounted(() => {
             <template #default="{ row }">{{ formatDateTime(row.drawAt, locale) }}</template>
           </el-table-column>
           <el-table-column :label="t('draws.status')" min-width="90">
-            <template #default="{ row }">{{ t(`drawStatus.${row.status}`) }}</template>
+            <template #default="{ row }">{{ tc("drawStatus", row.status) }}</template>
           </el-table-column>
           <el-table-column :label="t('draws.numbers')" min-width="230">
             <template #default="{ row }">

@@ -55,7 +55,7 @@ const en: typeof zhTW = {
     bettors: "Players who bet",
     tickets: "Tickets",
     lines: "Lines",
-    linesHint: "{lines} lines",
+    linesHint: "Lines: {lines}",
     newUsers: "New sign-ups",
     bonus: "Bonuses paid",
     bonusHint: "Sign-up {signup} · daily {daily}",

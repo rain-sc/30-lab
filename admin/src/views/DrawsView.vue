@@ -3,7 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { getDraw, listDraws, type AdminDraw, type AdminDrawDetail, type DrawStatus } from "@/api/draws";
-import { apiErrorText } from "@/i18n";
+import { apiErrorText, tc } from "@/i18n";
 import { useAuthStore } from "@/stores/auth";
 import { formatDateTime } from "@/utils/datetime";
 import { formatInt } from "@/utils/number";
@@ -130,7 +130,7 @@ async function openDetail(row: AdminDraw) {
       <el-table-column prop="drawNo" :label="t('draws.drawNo')" min-width="130" />
       <el-table-column :label="t('draws.status')" min-width="120">
         <template #default="{ row }">
-          <el-tag size="small" :type="STATUS_TAG[row.status as DrawStatus]" effect="plain">{{ t(`drawStatus.${row.status}`) }}</el-tag>
+          <el-tag size="small" :type="STATUS_TAG[row.status as DrawStatus]" effect="plain">{{ tc("drawStatus", row.status) }}</el-tag>
           <el-tooltip v-if="row.stuck" :content="t('draws.stuckHint')">
             <el-tag size="small" type="danger" class="draws-stuck">⚠ {{ t("draws.stuck") }}</el-tag>
           </el-tooltip>
@@ -222,7 +222,7 @@ async function openDetail(row: AdminDraw) {
         <h4 class="detail-title">{{ t("draws.tiers") }}</h4>
         <el-table v-if="detail.tiers.length" :data="detail.tiers" size="small">
           <el-table-column :label="t('draws.tier')">
-            <template #default="{ row }">{{ t(`tier.${row.tier}`) }}</template>
+            <template #default="{ row }">{{ tc("tier", row.tier) }}</template>
           </el-table-column>
           <el-table-column :label="t('draws.tierLines')" align="right">
             <template #default="{ row }">{{ int(row.lines) }}</template>
@@ -236,7 +236,7 @@ async function openDetail(row: AdminDraw) {
         <h4 class="detail-title">{{ t("dashboard.betTypes") }}</h4>
         <el-table :data="detail.betTypes" size="small">
           <el-table-column :label="t('dashboard.betType')">
-            <template #default="{ row }">{{ t(`betType.${row.betType}`) }}</template>
+            <template #default="{ row }">{{ tc("betType", row.betType) }}</template>
           </el-table-column>
           <el-table-column :label="t('dashboard.tickets')" align="right">
             <template #default="{ row }">{{ int(row.tickets) }}</template>

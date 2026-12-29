@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { searchTickets, type AdminTicket, type BetType, type TicketStatus } from "@/api/tickets";
 import ExportButton from "@/components/ExportButton.vue";
 import TicketDetailDrawer from "@/components/TicketDetailDrawer.vue";
-import { apiErrorText } from "@/i18n";
+import { apiErrorText, tc } from "@/i18n";
 import { formatDateTime } from "@/utils/datetime";
 import { formatInt } from "@/utils/number";
 
@@ -130,7 +130,7 @@ defineExpose({ reload: load });
       </el-table-column>
       <el-table-column prop="drawNo" :label="t('draws.drawNo')" min-width="130" />
       <el-table-column :label="t('dashboard.betType')" min-width="80">
-        <template #default="{ row }">{{ t(`betType.${row.betType}`) }}</template>
+        <template #default="{ row }">{{ tc("betType", row.betType) }}</template>
       </el-table-column>
       <el-table-column :label="t('dashboard.lines')" align="right" min-width="70">
         <template #default="{ row }">{{ int(row.lineCount) }}</template>
@@ -140,7 +140,7 @@ defineExpose({ reload: load });
       </el-table-column>
       <el-table-column :label="t('tickets.status')" min-width="90">
         <template #default="{ row }">
-          <el-tag size="small" :type="STATUS_TAG[row.status as TicketStatus]" effect="plain">{{ t(`ticketStatus.${row.status}`) }}</el-tag>
+          <el-tag size="small" :type="STATUS_TAG[row.status as TicketStatus]" effect="plain">{{ tc("ticketStatus", row.status) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column :label="t('dashboard.payout')" align="right" min-width="90">

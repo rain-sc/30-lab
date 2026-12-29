@@ -6,7 +6,7 @@ import { useI18n } from "vue-i18n";
 import { createAdmin, listAdmins, updateAdmin, type UpdateAdminRequest } from "@/api/admins";
 import type { AdminResponse, AdminRole } from "@/api/auth";
 import { useFieldErrors } from "@/composables/useFieldErrors";
-import { apiErrorText } from "@/i18n";
+import { apiErrorText, tc } from "@/i18n";
 import { useAuthStore } from "@/stores/auth";
 import { formatDateTime } from "@/utils/datetime";
 
@@ -140,7 +140,7 @@ async function submitEdit() {
       <el-table-column :label="t('admins.role')" width="130">
         <template #default="{ row }">
           <el-tag size="small" :type="row.role === 'SUPER_ADMIN' ? 'danger' : row.role === 'OPERATOR' ? 'warning' : 'info'">
-            {{ t(`role.${row.role}`) }}
+            {{ tc("role", row.role) }}
           </el-tag>
         </template>
       </el-table-column>

@@ -42,3 +42,12 @@ export function violationText(rule: string): string {
   const { t, te } = i18n.global;
   return te(`validation.${rule}`) ? t(`validation.${rule}`) : t("validation.default");
 }
+
+/**
+ * 翻譯「代碼」（betType、status、role…）：code 是 null / undefined 時回空字串，不去查 key。
+ * Element Plus 的 el-table 註冊欄位時會用空的 row 先跑一次欄位的模板，直接寫 t(`betType.${row.betType}`)
+ * 會查 'betType.undefined'，console 一直跳 [intlify] Not found 的警告。
+ */
+export function tc(prefix: string, code: string | null | undefined): string {
+  return code == null ? "" : i18n.global.t(`${prefix}.${code}`);
+}

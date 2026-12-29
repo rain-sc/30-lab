@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { listAdmins } from "@/api/admins";
 import { searchAuditLogs, type AuditAction, type AuditLogResponse } from "@/api/auditLogs";
 import ExportButton from "@/components/ExportButton.vue";
-import { apiErrorText } from "@/i18n";
+import { apiErrorText, tc } from "@/i18n";
 import { formatDateTime } from "@/utils/datetime";
 import { formatSigned } from "@/utils/number";
 
@@ -186,7 +186,7 @@ const detailEntries = (row: AuditLogResponse) => Object.entries(row.detail ?? {}
         <template #default="{ row }">{{ time(row.at) }}</template>
       </el-table-column>
       <el-table-column :label="t('audit.action')" min-width="130">
-        <template #default="{ row }">{{ t(`audit.actions.${row.action}`) }}</template>
+        <template #default="{ row }">{{ tc("audit.actions", row.action) }}</template>
       </el-table-column>
       <el-table-column :label="t('audit.result')" min-width="200">
         <template #default="{ row }">

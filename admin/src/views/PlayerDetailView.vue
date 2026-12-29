@@ -16,7 +16,7 @@ import {
 import ExportButton from "@/components/ExportButton.vue";
 import TicketList from "@/components/TicketList.vue";
 import { useFieldErrors } from "@/composables/useFieldErrors";
-import { apiErrorText } from "@/i18n";
+import { apiErrorText, tc } from "@/i18n";
 import { formatDateTime } from "@/utils/datetime";
 import { formatInt, formatSigned } from "@/utils/number";
 
@@ -243,7 +243,7 @@ onMounted(() => {
               <template #default="{ row }">{{ time(row.createdAt) }}</template>
             </el-table-column>
             <el-table-column :label="t('players.txType')" min-width="100">
-              <template #default="{ row }">{{ t(`txType.${row.type}`) }}</template>
+              <template #default="{ row }">{{ tc("txType", row.type) }}</template>
             </el-table-column>
             <el-table-column :label="t('players.amount')" align="right" min-width="100">
               <template #default="{ row }">{{ signed(row.amount) }}</template>

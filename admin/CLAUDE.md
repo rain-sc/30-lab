@@ -48,6 +48,7 @@ src/
 - 新頁面：在 `router/index.ts` 加路由（`meta.title` 是 i18n key、`meta.role` 是最低角色），在 `AdminLayout.vue` 的選單加一項
 - `tsconfig` 開了 `erasableSyntaxOnly`：不能用 `enum`、建構子參數屬性（`constructor(readonly x)`）
 - 圖表配色用 `CHART_COLORS`：顏色跟著「是什麼」走（投注額藍、派彩橘），不是跟著順序；不同單位（積分、人數）分兩張圖，不用雙軸；圖表旁邊要有表格檢視
+- 表格裡翻譯代碼（betType、status、role…）用 `tc("betType", row.betType)`，不要寫 `t(`betType.${row.betType}`)`：el-table 註冊欄位時會用空的 row 先跑一次模板，後者會查 `betType.undefined`，console 一直跳警告
 - `t('...')` 的 key 打錯 vue-tsc 抓不到（只有 en ↔ zh-TW 的 key 一致會檢查），加完文字要自己看一下畫面
 - 目前整包引入 Element Plus，建置會有 chunk 超過 500 kB 的警告；之後頁面多了再改成按需引入
 
