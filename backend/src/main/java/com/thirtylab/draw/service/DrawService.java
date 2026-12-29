@@ -2,6 +2,7 @@ package com.thirtylab.draw.service;
 
 import com.thirtylab.common.BusinessException;
 import com.thirtylab.common.ErrorCode;
+import com.thirtylab.common.Limited;
 import com.thirtylab.common.PageResult;
 import com.thirtylab.common.Pagination;
 import com.thirtylab.draw.dto.CurrentDrawResponse;
@@ -15,6 +16,7 @@ import com.thirtylab.settings.service.GameSettingsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -140,6 +142,25 @@ public class DrawService {
 
     public Optional<Draw> find(String drawNo) {
         return drawRepository.findByDrawNo(drawNo);
+    }
+
+    /** 後台的每期報表：開獎時間在 [from, to) 的期，依開獎時間由舊到新 */
+    public Page<Draw> between(Instant from, Instant to, int page, int size) {
+        Query query = betweenQuery(from, to);
+        Pageable pageable = Pagination.of(page, size, Sort.by(Sort.Direction.ASC, "drawAt"));
+        long total = mongoTemplate.count(query, Draw.class);
+        return new PageImpl<>(mongoTemplate.find(query.with(pageable), Draw.class), pageable, total);
+    }
+
+    /** 匯出：跟 between 一樣，最多 limit 筆 */
+    public Limited<Draw> exportBetween(Instant from, Instant to, int limit) {
+        Query query = betweenQuery(from, to);
+        long total = mongoTemplate.count(query, Draw.class);
+        return new Limited<>(mongoTemplate.find(query.with(Sort.by(Sort.Direction.ASC, "drawAt")).limit(limit), Draw.class), total);
+    }
+
+    private static Query betweenQuery(Instant from, Instant to) {
+        return Query.query(Criteria.where("drawAt").gte(from).lt(to));
     }
 
     public Optional<Draw> nextToSettle() {

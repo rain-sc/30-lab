@@ -16,6 +16,13 @@
 
 ---
 
+## 2026-12-29（後端階段 E：報表、CSV 匯出；後台 A～E 全部完成）
+- 【新增】`GET /api/admin/reports/daily`、`GET /api/admin/reports/draws`（任何角色）
+- 【新增】CSV 匯出 `GET /api/admin/exports/{daily-report, draw-report, tickets, players, players/{id}/transactions, audit-logs}`，權限跟對應的頁面一樣，細節見 [docs/admin.md](admin.md)「階段 E」；已匯出 `openapi.json`
+- 新的審計動作 `EXPORT_CSV`
+- 遊戲端不受影響
+- 【已完成】（後台前端，同一天）報表頁（每日 / 每期、合計、匯出）、注單 / 玩家 / 玩家流水 / 審計日誌的「匯出 CSV」按鈕
+
 ## 2026-12-29（後端階段 D：遊戲設定、維護模式、公告）
 - 【新增】後台 `/api/admin/settings`（看：任何角色；改：`SUPER_ADMIN`）、`/api/admin/maintenance`、`/api/admin/announcements/**`（`OPERATOR`），細節見 [docs/admin.md](admin.md)「階段 D」；已匯出 `openapi.json`
 - 【新增】公開（不用登入）：`GET /api/system/status`（維護模式）、`GET /api/announcements`（現在該顯示的公告）

@@ -17,4 +17,6 @@ public enum AuditAction {
     ANNOUNCEMENT_CREATE,
     ANNOUNCEMENT_UPDATE,
     ANNOUNCEMENT_DELETE,
+    /** 匯出 CSV（含個資，所以要記） */
+    EXPORT_CSV,
 }

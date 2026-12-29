@@ -32,7 +32,7 @@ public class TicketStatsService {
 
     private final MongoTemplate mongoTemplate;
 
-    public record DailyTickets(String date, long tickets, long bettors) {
+    public record DailyTickets(String date, long tickets, long lines, long bettors) {
     }
 
     /** [from, to) 之間下的注單（依下注時間） */
@@ -56,13 +56,15 @@ public class TicketStatsService {
                 Aggregation.stage(new Document("$group", new Document()
                         .append("_id", MongoDates.dayOf("$createdAt", zone))
                         .append("tickets", new Document("$sum", 1))
+                        .append("lines", new Document("$sum", LINE_COUNT))
                         .append("users", new Document("$addToSet", "$userId")))),
                 Aggregation.stage(new Document("$project", new Document()
                         .append("tickets", 1)
+                        .append("lines", 1)
                         .append("bettors", new Document("$size", "$users")))));
 
         return mongoTemplate.aggregate(aggregation, Ticket.class, Document.class).getMappedResults().stream()
-                .map(d -> new DailyTickets(d.getString("_id"), num(d, "tickets"), num(d, "bettors")))
+                .map(d -> new DailyTickets(d.getString("_id"), num(d, "tickets"), num(d, "lines"), num(d, "bettors")))
                 .toList();
     }
 

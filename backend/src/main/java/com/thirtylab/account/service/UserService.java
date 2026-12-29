@@ -2,6 +2,7 @@ package com.thirtylab.account.service;
 
 import com.thirtylab.account.model.User;
 import com.thirtylab.account.repository.UserRepository;
+import com.thirtylab.common.Limited;
 import com.thirtylab.common.MongoDates;
 import lombok.RequiredArgsConstructor;
 import com.thirtylab.common.Pagination;
@@ -56,6 +57,22 @@ public class UserService {
      * keyword：帳號開頭符合、暱稱包含（不分大小寫），或剛好是使用者 id；disabled：null = 全部
      */
     public Page<User> search(String keyword, Boolean disabled, int page, int size) {
+        Query query = searchQuery(keyword, disabled);
+        Pageable pageable = Pagination.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        long total = mongoTemplate.count(query, User.class);
+        List<User> list = mongoTemplate.find(query.with(pageable), User.class);
+        return new PageImpl<>(list, pageable, total);
+    }
+
+    /** 匯出：跟 search 一樣的條件和順序，最多 limit 筆 */
+    public Limited<User> export(String keyword, Boolean disabled, int limit) {
+        Query query = searchQuery(keyword, disabled);
+        long total = mongoTemplate.count(query, User.class);
+        List<User> rows = mongoTemplate.find(query.with(Sort.by(Sort.Direction.DESC, "createdAt")).limit(limit), User.class);
+        return new Limited<>(rows, total);
+    }
+
+    private static Query searchQuery(String keyword, Boolean disabled) {
         Query query = new Query();
         if (keyword != null && !keyword.isBlank()) {
             String k = keyword.strip();
@@ -72,10 +89,7 @@ public class UserService {
             // 舊資料沒有 disabled 欄位：「啟用中」要用 ne(true) 才會包含它們
             query.addCriteria(disabled ? Criteria.where("disabled").is(true) : Criteria.where("disabled").ne(true));
         }
-        Pageable pageable = Pagination.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        long total = mongoTemplate.count(query, User.class);
-        List<User> list = mongoTemplate.find(query.with(pageable), User.class);
-        return new PageImpl<>(list, pageable, total);
+        return query;
     }
 
     /** 停用 / 啟用；回傳更新後的使用者。停用後要不要踢下線由呼叫端決定（AuthService.kick） */

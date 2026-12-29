@@ -3,6 +3,7 @@ package com.thirtylab.betting.service;
 import com.thirtylab.betting.model.BetType;
 import com.thirtylab.betting.model.Ticket;
 import com.thirtylab.betting.model.TicketStatus;
+import com.thirtylab.common.Limited;
 import com.thirtylab.common.Pagination;
 import lombok.RequiredArgsConstructor;
 import org.bson.Document;
@@ -39,6 +40,23 @@ public class TicketQueryService {
 
     /** 依下注時間由新到舊 */
     public Page<Ticket> search(Filter filter, int page, int size) {
+        Query query = query(filter);
+        Pageable pageable = Pagination.of(page, size, NEWEST_FIRST);
+        long total = mongoTemplate.count(query, Ticket.class);
+        List<Ticket> list = mongoTemplate.find(query.with(pageable), Ticket.class);
+        return new PageImpl<>(list, pageable, total);
+    }
+
+    /** 匯出：跟 search 一樣的條件和順序，最多 limit 筆 */
+    public Limited<Ticket> export(Filter filter, int limit) {
+        Query query = query(filter);
+        long total = mongoTemplate.count(query, Ticket.class);
+        return new Limited<>(mongoTemplate.find(query.with(NEWEST_FIRST).limit(limit), Ticket.class), total);
+    }
+
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "createdAt");
+
+    private static Query query(Filter filter) {
         Query query = new Query();
         if (filter.userId() != null && !filter.userId().isBlank()) {
             query.addCriteria(Criteria.where("userId").is(filter.userId()));
@@ -52,10 +70,7 @@ public class TicketQueryService {
         if (filter.betType() != null) {
             query.addCriteria(Criteria.where("betType").is(filter.betType()));
         }
-        Pageable pageable = Pagination.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        long total = mongoTemplate.count(query, Ticket.class);
-        List<Ticket> list = mongoTemplate.find(query.with(pageable), Ticket.class);
-        return new PageImpl<>(list, pageable, total);
+        return query;
     }
 
     public Optional<Ticket> find(String ticketId) {

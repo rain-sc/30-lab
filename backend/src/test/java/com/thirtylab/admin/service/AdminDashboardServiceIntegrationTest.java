@@ -41,6 +41,9 @@ class AdminDashboardServiceIntegrationTest {
     @Autowired
     private MongoTemplate mongoTemplate;
 
+    @Autowired
+    private AdminReportService reportService;
+
     @BeforeEach
     void setUp() {
         for (String c : List.of("users", "wallet_transactions", "tickets")) {
@@ -136,6 +139,40 @@ class AdminDashboardServiceIntegrationTest {
     void trendDaysAreClamped() {
         assertThat(dashboardService.trend(0, TAIPEI, NOW).days()).hasSize(1);
         assertThat(dashboardService.trend(1000, TAIPEI, NOW).days()).hasSize(90);
+    }
+
+    @Test
+    void dailyReportHasEveryFieldAndDistinctBettorsInTotals() {
+        // u1 在 12-29（台北）再下一張：u1 兩天都有下注，整段的下注人數還是 2 不是 3
+        tx("u1", "BET", -30, DEC28_UTC_17);
+        ticket("u1", "SINGLE", 3, DEC28_UTC_17);
+        tx("u2", "ADJUSTMENT", 500, DEC28_UTC_17);
+
+        var report = reportService.daily(java.time.LocalDate.parse("2026-12-28"), java.time.LocalDate.parse("2026-12-29"), TAIPEI);
+
+        assertThat(report.days()).extracting(d -> d.date()).containsExactly("2026-12-28", "2026-12-29");
+        var dec29 = report.days().get(1);
+        assertThat(dec29.betAmount()).isEqualTo(90);
+        assertThat(dec29.adjustment()).isEqualTo(500);
+        assertThat(dec29.bettors()).isEqualTo(2);
+        assertThat(dec29.lines()).isEqualTo(9);
+        assertThat(report.days().get(0).bettors()).isEqualTo(1);
+        assertThat(report.totals().bettors()).isEqualTo(2);
+        assertThat(report.totals().betAmount()).isEqualTo(240);
+        assertThat(report.totals().lines()).isEqualTo(24);
+        assertThat(report.totals().signupBonus()).isEqualTo(20000);
+    }
+
+    @Test
+    void reportRangesAreLimited() {
+        var day = java.time.LocalDate.parse("2026-12-29");
+        assertThatThrownBy(() -> reportService.daily(day, day.minusDays(1), TAIPEI))
+                .isInstanceOf(BusinessException.class).extracting("errorCode").isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThatThrownBy(() -> reportService.daily(day.minusDays(366), day, TAIPEI))
+                .isInstanceOf(BusinessException.class).extracting("errorCode").isEqualTo(ErrorCode.BAD_REQUEST);
+        assertThat(reportService.daily(day.minusDays(365), day, TAIPEI).days()).hasSize(366);
+        assertThatThrownBy(() -> reportService.draws(day.minusDays(31), day, TAIPEI, 1, 20))
+                .isInstanceOf(BusinessException.class).extracting("errorCode").isEqualTo(ErrorCode.BAD_REQUEST);
     }
 
     private void user(String id, Instant at) {

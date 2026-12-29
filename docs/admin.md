@@ -65,7 +65,7 @@
 | B | 儀表板、期數監控（唯讀） | ✅ 完成 |
 | C | 玩家管理（搜尋、詳情、停用 + 踢下線、手動調整積分）、注單查詢 | ✅ 完成 |
 | D | 遊戲設定（從資料庫讀、下一期生效）、公告 / 維護模式 | ✅ 完成 |
-| E | 報表、CSV 匯出 | |
+| E | 報表、CSV 匯出 | ✅ 完成 |
 
 ## 階段 A + B 的 API（規劃）
 
@@ -310,6 +310,47 @@
 
 `SETTINGS_UPDATE`（`target` 是新的版本號，`detail` 是整份設定）、`MAINTENANCE_UPDATE`（`{ enabled, messageZh }`）、`ANNOUNCEMENT_CREATE` / `UPDATE`（`{ titleZh, startAt, endAt, pinned }`）、`ANNOUNCEMENT_DELETE`
 
+## 階段 E 報表與 CSV 匯出（已完成）
+
+### 報表（JSON，任何角色）
+
+| 方法 | 路徑 | Query | 成功的 `data` |
+|---|---|---|---|
+| GET | `/api/admin/reports/daily` | `from`、`to`（`2026-12-01` 這種日期，**含頭尾**，依 `tz`）、`tz` | `{ timezone, from, to, days: Day[], totals }`；最多 366 天 |
+| GET | `/api/admin/reports/draws` | `from`、`to`、`tz`、`page`、`size`（預設 50） | `PageResult<DrawReportRow>`，開獎時間由舊到新；最多 31 天 |
+
+```ts
+// DailyReportResponse.days[i]（totals 一樣，少了 date）
+{ date, betAmount, payout, profit, payoutRatio: number | null, signupBonus, dailyBonus, adjustment,
+  newUsers, bettors, tickets, lines }
+// DrawReportRow
+{ drawNo, status, drawAt, numbers | null, specialNumber | null, tickets, lines, betAmount, payout, profit,
+  winnerCount | null, poolAmount | null, jackpotWinners | null, jackpotRollover | null, settingsVersion }
+```
+
+- `from` 晚於 `to`、超過天數上限 → `40000`；日期格式錯 → `40001`（`rule = typeMismatch`）
+- `totals.bettors` 是**整段去重**（同一個人兩天都下注只算一次），不是每天加總
+- 儀表板的趨勢圖跟每日報表是同一份計算（`AdminReportService.dailyRows`）
+
+### CSV 匯出
+
+| 路徑（都是 GET） | 角色 | 條件 |
+|---|---|---|
+| `/api/admin/exports/daily-report` | 任何 | `from`、`to`（同每日報表；最後一列是合計） |
+| `/api/admin/exports/draw-report` | 任何 | `from`、`to`（同每期報表） |
+| `/api/admin/exports/tickets` | `OPERATOR` | 同 `GET /api/admin/tickets` |
+| `/api/admin/exports/players` | `OPERATOR` | 同 `GET /api/admin/players` |
+| `/api/admin/exports/players/{id}/transactions` | `OPERATOR` | （含調整原因 `note`） |
+| `/api/admin/exports/audit-logs` | `SUPER_ADMIN` | 同 `GET /api/admin/audit-logs` |
+
+- 共用參數：`tz`（時間欄位轉成這個時區，格式 `yyyy-MM-dd HH:mm:ss`，預設 UTC）、`lang`（欄位標題：`en` 開頭是英文，其他是中文）
+- 回應：`text/csv; charset=UTF-8`，開頭有 **UTF-8 BOM**（Excel 才不會亂碼），`Content-Disposition: attachment; filename="tickets-20261229-1236.csv"`
+- **最多 10,000 筆**，超過只匯出前面的；回應標頭 `X-Export-Total`（符合的總數）、`X-Export-Rows`（實際筆數）、`X-Export-Truncated`（`true` / `false`）
+- 失敗時（權限、參數錯）回的是一般的 `{ code, msg, data }` JSON，不是 CSV；前端用 `responseType: "blob"` 下載時要判斷 `Content-Type`
+- **i18n 的例外**：CSV 是檔案，前端翻譯不了標題，所以標題由後端依 `lang` 輸出；欄位的值照 API 的代碼（`SINGLE`、`PAID`…）
+- **CSV 公式注入**：文字欄位開頭是 `=` `+` `-` `@` 時前面加 `'`（例如暱稱取成 `=HYPERLINK(...)`，Excel 打開不會被當成公式）；數字照原樣
+- **審計**：每次匯出（含失敗）記 `EXPORT_CSV`，`detail` 是報表名稱和條件（匯出的資料含個資）
+
 ## 後端步驟
 
 | 步驟 | 內容 | 新學的東西 |
@@ -324,3 +365,5 @@
 | C2 ✅ | 注單查詢 | 列表 / 詳情分開回傳，避免一次回太多資料 |
 | D1 ✅ | 遊戲設定：版本、下一期生效 | 設定快照（每期記版本）、只新增的版本表、記憶體快取 |
 | D2 ✅ | 維護模式、公告 | WebSocket 推播、時間區間查詢 |
+| E1 ✅ | 每日報表、每期報表 | 共用的依天彙總、整段去重 |
+| E2 ✅ | CSV 匯出 | RFC 4180、UTF-8 BOM、CSV 公式注入、檔案下載的回應標頭 |

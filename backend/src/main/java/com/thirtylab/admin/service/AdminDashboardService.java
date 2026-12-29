@@ -41,6 +41,7 @@ public class AdminDashboardService {
     private final TicketStatsService ticketStatsService;
     private final UserService userService;
     private final SettlementService settlementService;
+    private final AdminReportService reportService;
 
     public DashboardSummaryResponse summary(Instant from, Instant to, Instant now) {
         if (!from.isBefore(to) || Duration.between(from, to).compareTo(MAX_RANGE) > 0) {
@@ -64,30 +65,11 @@ public class AdminDashboardService {
     public DashboardTrendResponse trend(int days, ZoneId zone, Instant now) {
         int n = Math.clamp(days, 1, MAX_TREND_DAYS);
         LocalDate today = LocalDate.ofInstant(now, zone);
-        LocalDate first = today.minusDays(n - 1L);
-        Instant from = first.atStartOfDay(zone).toInstant();
-        Instant to = today.plusDays(1).atStartOfDay(zone).toInstant();
-
-        Map<String, Map<WalletTransactionType, Long>> amounts = new HashMap<>();
-        for (DailyAmount a : walletStatsService.dailySumsByType(from, to, zone)) {
-            amounts.computeIfAbsent(a.date(), d -> new HashMap<>()).put(a.type(), a.amount());
-        }
-        Map<String, TicketStatsService.DailyTickets> tickets = ticketStatsService.daily(from, to, zone).stream()
-                .collect(Collectors.toMap(TicketStatsService.DailyTickets::date, Function.identity()));
-        Map<String, Long> registrations = userService.dailyRegistrations(from, to, zone);
-
-        List<DashboardTrendResponse.Day> result = new ArrayList<>(n);
-        for (LocalDate date = first; !date.isAfter(today); date = date.plusDays(1)) {
-            String key = date.toString();
-            Map<WalletTransactionType, Long> a = amounts.getOrDefault(key, Map.of());
-            long bet = -a.getOrDefault(WalletTransactionType.BET, 0L);
-            long payout = a.getOrDefault(WalletTransactionType.PAYOUT, 0L);
-            long bonus = a.getOrDefault(WalletTransactionType.SIGNUP_BONUS, 0L) + a.getOrDefault(WalletTransactionType.DAILY_BONUS, 0L);
-            TicketStatsService.DailyTickets t = tickets.get(key);
-            result.add(new DashboardTrendResponse.Day(key, bet, payout, bet - payout, bonus,
-                    registrations.getOrDefault(key, 0L),
-                    t == null ? 0 : t.bettors(), t == null ? 0 : t.tickets()));
-        }
+        // 跟每日報表同一份計算，只是取儀表板要的欄位
+        List<DashboardTrendResponse.Day> result = reportService.dailyRows(today.minusDays(n - 1L), today, zone).stream()
+                .map(d -> new DashboardTrendResponse.Day(d.date(), d.betAmount(), d.payout(), d.profit(),
+                        d.signupBonus() + d.dailyBonus(), d.newUsers(), d.bettors(), d.tickets()))
+                .toList();
         return new DashboardTrendResponse(zone.getId(), result);
     }
 

@@ -5,6 +5,7 @@ import com.thirtylab.admin.model.Admin;
 import com.thirtylab.admin.model.AuditAction;
 import com.thirtylab.admin.model.AuditLog;
 import com.thirtylab.admin.repository.AdminRepository;
+import com.thirtylab.common.Limited;
 import com.thirtylab.common.PageResult;
 import com.thirtylab.common.Pagination;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,23 @@ public class AuditLogService {
 
     /** 由新到舊；from 含、to 不含 */
     public PageResult<AuditLogResponse> search(Filter filter, int page, int size) {
+        Query query = query(filter);
+        long total = mongoTemplate.count(query, AuditLog.class);
+        Pageable pageable = Pagination.of(page, size, Sort.by(Sort.Direction.DESC, "at"));
+        List<AuditLogResponse> list = mongoTemplate.find(query.with(pageable), AuditLog.class).stream()
+                .map(AuditLogResponse::from)
+                .toList();
+        return PageResult.of(new PageImpl<>(list, pageable, total));
+    }
+
+    /** 匯出：跟 search 一樣的條件和順序，最多 limit 筆 */
+    public Limited<AuditLog> export(Filter filter, int limit) {
+        Query query = query(filter);
+        long total = mongoTemplate.count(query, AuditLog.class);
+        return new Limited<>(mongoTemplate.find(query.with(Sort.by(Sort.Direction.DESC, "at")).limit(limit), AuditLog.class), total);
+    }
+
+    private static Query query(Filter filter) {
         Query query = new Query();
         if (filter.action() != null) {
             query.addCriteria(Criteria.where("action").is(filter.action()));
@@ -59,12 +77,6 @@ public class AuditLogService {
             if (filter.to() != null) at = at.lt(filter.to());
             query.addCriteria(at);
         }
-
-        long total = mongoTemplate.count(query, AuditLog.class);
-        Pageable pageable = Pagination.of(page, size, Sort.by(Sort.Direction.DESC, "at"));
-        List<AuditLogResponse> list = mongoTemplate.find(query.with(pageable), AuditLog.class).stream()
-                .map(AuditLogResponse::from)
-                .toList();
-        return PageResult.of(new PageImpl<>(list, pageable, total));
+        return query;
     }
 }

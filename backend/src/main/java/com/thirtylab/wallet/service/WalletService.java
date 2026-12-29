@@ -2,6 +2,7 @@ package com.thirtylab.wallet.service;
 
 import com.thirtylab.common.BusinessException;
 import com.thirtylab.common.ErrorCode;
+import com.thirtylab.common.Limited;
 import com.thirtylab.common.PageResult;
 import com.thirtylab.common.Pagination;
 import com.thirtylab.settings.service.GameSettingsService;
@@ -187,6 +188,15 @@ public class WalletService {
     public Page<WalletTransaction> transactionPage(String userId, int page, int size) {
         Pageable pageable = Pagination.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         return transactionRepository.findByUserId(userId, pageable);
+    }
+
+    /** 匯出某人的流水（後台），由新到舊，最多 limit 筆 */
+    public Limited<WalletTransaction> exportTransactions(String userId, int limit) {
+        Query query = Query.query(Criteria.where("userId").is(userId));
+        long total = mongoTemplate.count(query, WalletTransaction.class);
+        List<WalletTransaction> rows = mongoTemplate.find(
+                query.with(Sort.by(Sort.Direction.DESC, "createdAt")).limit(limit), WalletTransaction.class);
+        return new Limited<>(rows, total);
     }
 
     private void record(String userId, WalletTransactionType type, long amount, long balanceAfter, String refId){
