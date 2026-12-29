@@ -17,7 +17,7 @@
 | HTTP | axios（統一處理 `{ code, msg, data }`，見下方「和後端對接」） |
 | 國際化 | vue-i18n（zh-TW 預設、en） |
 | API 型別 | openapi-typescript（`npm run gen:api`，從 `../docs/api/openapi.json` 產生 `src/types/api.d.ts`，不要手改） |
-| 圖表 | 之後用 ECharts（`vue-echarts`）；Recharts 是 React 專用 |
+| 圖表 | ECharts 6 + vue-echarts 8，按需引入（`components/charts/echarts.ts` 註冊用到的圖表和配色）；Recharts 是 React 專用 |
 
 - TypeScript 用 5.9（和遊戲端一致）：create-vite 預設的 TypeScript 6 和 openapi-typescript 7 的 peer dependency 衝突
 - `@` 指向 `src/`（`vite.config.ts` 的 `resolve.alias`、`tsconfig.app.json` 的 `paths`）
@@ -27,15 +27,15 @@
 
 ```
 src/
-├── api/          http.ts（axios、ApiError、40100/40102 → onSessionLost）、auth.ts（登入）、admins.ts（管理員帳號）、auditLogs.ts（審計日誌）
+├── api/          http.ts（axios、ApiError、40100/40102 → onSessionLost）、auth.ts（登入）、admins.ts（管理員帳號）、auditLogs.ts（審計日誌）、dashboard.ts、draws.ts
 ├── composables/  useFieldErrors.ts（表單錯誤：40001 對到欄位，其他顯示在表單上方）
 ├── stores/       index.ts（共用的 pinia 實例）、auth.ts（登入的管理員、hasRole、ensureLoaded）
 ├── router/       路由、守衛（未登入 → /login?redirect=…；meta.role 擋角色）、onSessionLost 的處理
 ├── i18n/         index.ts（setLocale、apiErrorText、violationText）、locales/zh-TW.ts、en.ts（en 的型別 = zh-TW，key 少了會報錯）
 ├── layouts/      AdminLayout.vue（側邊選單 + 頂欄）
-├── views/        LoginView、DashboardView（階段 B 前是佔位）、AdminsView、AuditLogsView（SUPER_ADMIN）、ForbiddenView、NotFoundView
-├── components/   LocaleSwitch.vue
-├── utils/        datetime.ts（UTC ISO → 本地時間）
+├── views/        LoginView、DashboardView、DrawsView（任何角色）、AdminsView、AuditLogsView（SUPER_ADMIN）、ForbiddenView、NotFoundView
+├── components/   LocaleSwitch.vue、charts/echarts.ts（ECharts 註冊 + CHART_COLORS）
+├── utils/        datetime.ts（UTC ISO → 本地時間）、number.ts（千分位、正負號、百分比）
 └── types/api.d.ts  npm run gen:api 產生，不要手改
 ```
 
@@ -43,6 +43,8 @@ src/
 - PATCH 只送有改的欄位（見 `AdminsView` 的 `changes()`）
 - 新頁面：在 `router/index.ts` 加路由（`meta.title` 是 i18n key、`meta.role` 是最低角色），在 `AdminLayout.vue` 的選單加一項
 - `tsconfig` 開了 `erasableSyntaxOnly`：不能用 `enum`、建構子參數屬性（`constructor(readonly x)`）
+- 圖表配色用 `CHART_COLORS`：顏色跟著「是什麼」走（投注額藍、派彩橘），不是跟著順序；不同單位（積分、人數）分兩張圖，不用雙軸；圖表旁邊要有表格檢視
+- `t('...')` 的 key 打錯 vue-tsc 抓不到（只有 en ↔ zh-TW 的 key 一致會檢查），加完文字要自己看一下畫面
 - 目前整包引入 Element Plus，建置會有 chunk 超過 500 kB 的警告；之後頁面多了再改成按需引入
 
 ## 怎麼跑

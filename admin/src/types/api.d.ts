@@ -347,6 +347,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/draws": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 期數列表，依開獎時間由新到舊；可以只看某個狀態 */
+        get: operations["list_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/draws/{drawNo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 單期詳情：獎級、彩池、各玩法 */
+        get: operations["detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 最近幾天每天的數字（含今天） */
+        get: operations["trend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 一段時間的總覽（投注、派彩、盈虧、獎勵、註冊、下注人數、玩法）；區間最多 366 天，from 要早於 to，否則 40000 */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/auth/me": {
         parameters: {
             query?: never;
@@ -1349,6 +1417,285 @@ export interface components {
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["CurrentDrawResponse"];
         };
+        AdminDrawResponse: {
+            /** @example 20261229-0123 */
+            drawNo: string;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED" | "DRAWN" | "SETTLED";
+            /** Format: date-time */
+            openAt: string;
+            /**
+             * Format: date-time
+             * @description 截止下注
+             */
+            closeAt: string;
+            /**
+             * Format: date-time
+             * @description 預定開獎時間
+             */
+            drawAt: string;
+            /**
+             * Format: date-time
+             * @description 實際開獎時間
+             */
+            drawnAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 結算完成時間
+             */
+            settledAt?: string | null;
+            /** @description 6 個正碼（開出的順序）；還沒開獎是 null */
+            numbers?: number[] | null;
+            /** Format: int32 */
+            specialNumber?: number | null;
+            /**
+             * Format: int64
+             * @description 注單數
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 注數
+             */
+            lines: number;
+            /**
+             * Format: int64
+             * @description 投注額
+             */
+            betAmount: number;
+            /**
+             * Format: int64
+             * @description 派彩（已判獎的獎金）
+             */
+            payout: number;
+            /**
+             * Format: int32
+             * @description 中獎人數；結算完才有
+             */
+            winnerCount?: number | null;
+            /** @description 卡住：過了開獎時間 1 分鐘還沒開獎，或開獎後 1 分鐘還沒結算完 */
+            stuck: boolean;
+        };
+        PageResultAdminDrawResponse: {
+            list: components["schemas"]["AdminDrawResponse"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultAdminDrawResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultAdminDrawResponse"];
+        };
+        AdminDrawDetailResponse: {
+            draw: components["schemas"]["AdminDrawResponse"];
+            /**
+             * Format: int64
+             * @description 這期的頭獎彩池（結算後才有）
+             */
+            poolAmount?: number | null;
+            /**
+             * Format: int32
+             * @description 頭獎注數（結算後才有）
+             */
+            jackpotWinners?: number | null;
+            /**
+             * Format: int64
+             * @description 滾入下一期的金額（結算後才有）
+             */
+            jackpotRollover?: number | null;
+            /** @description 各獎級，頭獎到七獎（結算後才有，否則是空陣列） */
+            tiers: components["schemas"]["TierWinners"][];
+            /** @description 各玩法 */
+            betTypes: components["schemas"]["BetTypeStat"][];
+        };
+        BetTypeStat: {
+            /** @enum {string} */
+            betType: "SINGLE" | "MULTIPLE" | "BANKER";
+            /**
+             * Format: int64
+             * @description 注單數
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 注數
+             */
+            lines: number;
+            /**
+             * Format: int64
+             * @description 投注額（積分）
+             */
+            amount: number;
+        };
+        ResultAdminDrawDetailResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdminDrawDetailResponse"];
+        };
+        DashboardTrendResponse: {
+            /**
+             * @description 分天用的時區（IANA）
+             * @example Asia/Taipei
+             */
+            timezone: string;
+            /** @description 由舊到新，每天一筆（沒有資料的天也有，數字是 0）；最後一筆是今天（還沒過完） */
+            days: components["schemas"]["Day"][];
+        };
+        Day: {
+            /**
+             * @description 日期（該時區）
+             * @example 2026-12-29
+             */
+            date: string;
+            /**
+             * Format: int64
+             * @description 投注額
+             */
+            betAmount: number;
+            /**
+             * Format: int64
+             * @description 派彩
+             */
+            payout: number;
+            /**
+             * Format: int64
+             * @description 系統盈虧 = 投注額 − 派彩
+             */
+            profit: number;
+            /**
+             * Format: int64
+             * @description 發出的獎勵（註冊 + 簽到）
+             */
+            bonus: number;
+            /**
+             * Format: int64
+             * @description 新註冊人數
+             */
+            newUsers: number;
+            /**
+             * Format: int64
+             * @description 下注人數（去重）
+             */
+            bettors: number;
+            /**
+             * Format: int64
+             * @description 注單數
+             */
+            tickets: number;
+        };
+        ResultDashboardTrendResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["DashboardTrendResponse"];
+        };
+        DashboardSummaryResponse: {
+            /**
+             * Format: date-time
+             * @description 統計區間起（含）
+             */
+            from: string;
+            /**
+             * Format: date-time
+             * @description 統計區間迄（不含）
+             */
+            to: string;
+            /**
+             * Format: int64
+             * @description 投注額（BET 流水，正數）
+             */
+            betAmount: number;
+            /**
+             * Format: int64
+             * @description 派彩（PAYOUT 流水）
+             */
+            payout: number;
+            /**
+             * Format: int64
+             * @description 系統盈虧 = 投注額 − 派彩（正數是系統賺）
+             */
+            profit: number;
+            /**
+             * Format: double
+             * @description 回收率 = 派彩 ÷ 投注額（0.85 = 85%）；沒有投注時是 null
+             */
+            payoutRatio?: number | null;
+            /**
+             * Format: int64
+             * @description 發出的註冊獎勵
+             */
+            signupBonus: number;
+            /**
+             * Format: int64
+             * @description 發出的每日簽到獎勵
+             */
+            dailyBonus: number;
+            /**
+             * Format: int64
+             * @description 新註冊人數
+             */
+            newUsers: number;
+            /**
+             * Format: int64
+             * @description 下注人數（去重）
+             */
+            bettors: number;
+            /**
+             * Format: int64
+             * @description 注單數
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 注數（複式、膽拖展開後）
+             */
+            lines: number;
+            /** @description 各玩法（依注單的下注時間） */
+            betTypes: components["schemas"]["BetTypeStat"][];
+            /** @description 目前這期的頭獎彩池（跟統計區間無關） */
+            jackpot: components["schemas"]["JackpotResponse"];
+        };
+        ResultDashboardSummaryResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["DashboardSummaryResponse"];
+        };
         AuditLogResponse: {
             id: string;
             /**
@@ -1948,6 +2295,105 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResultUserResponse"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "CLOSED" | "DRAWN" | "SETTLED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultAdminDrawResponse"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drawNo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminDrawDetailResponse"];
+                };
+            };
+        };
+    };
+    trend: {
+        parameters: {
+            query?: {
+                /** @description 天數，1～90（超出會被夾到範圍內） */
+                days?: number;
+                /**
+                 * @description 分天用的時區（IANA，例如 Asia/Taipei）；不合法是 40001
+                 * @example Asia/Taipei
+                 */
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultDashboardTrendResponse"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query: {
+                /** @description 起（含），UTC ISO */
+                from: string;
+                /** @description 迄（不含），UTC ISO */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultDashboardSummaryResponse"];
                 };
             };
         };
