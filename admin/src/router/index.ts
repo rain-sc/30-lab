@@ -47,6 +47,24 @@ export const router = createRouter({
           meta: { title: "nav.draws" },
         },
         {
+          path: "players",
+          name: "players",
+          component: () => import("@/views/PlayersView.vue"),
+          meta: { title: "nav.players", role: "OPERATOR" },
+        },
+        {
+          path: "players/:id",
+          name: "player",
+          component: () => import("@/views/PlayerDetailView.vue"),
+          meta: { title: "nav.players", role: "OPERATOR" },
+        },
+        {
+          path: "tickets",
+          name: "tickets",
+          component: () => import("@/views/TicketsView.vue"),
+          meta: { title: "nav.tickets", role: "OPERATOR" },
+        },
+        {
           path: "admins",
           name: "admins",
           component: () => import("@/views/AdminsView.vue"),

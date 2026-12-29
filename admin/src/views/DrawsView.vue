@@ -4,9 +4,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { getDraw, listDraws, type AdminDraw, type AdminDrawDetail, type DrawStatus } from "@/api/draws";
 import { apiErrorText } from "@/i18n";
+import { useAuthStore } from "@/stores/auth";
 import { formatDateTime } from "@/utils/datetime";
 import { formatInt } from "@/utils/number";
 
+const auth = useAuthStore();
 const STATUSES: DrawStatus[] = ["OPEN", "CLOSED", "DRAWN", "SETTLED"];
 const REFRESH_MS = 10_000;
 
@@ -181,6 +183,12 @@ async function openDetail(row: AdminDraw) {
     <div v-loading="detailLoading" class="detail">
       <template v-if="detail">
         <el-alert v-if="detail.draw.stuck" :title="t('draws.stuckHint')" type="error" show-icon :closable="false" />
+        <!-- 注單查詢要 OPERATOR 以上 -->
+        <router-link
+          v-if="auth.hasRole('OPERATOR') && detail.draw.tickets > 0"
+          :to="{ name: 'tickets', query: { drawNo: detail.draw.drawNo } }"
+          class="detail-link"
+        >{{ t("draws.viewTickets", { n: int(detail.draw.tickets) }) }} →</router-link>
 
         <el-descriptions :column="1" size="small" border>
           <el-descriptions-item :label="t('draws.status')">{{ t(`drawStatus.${detail.draw.status}`) }}</el-descriptions-item>
@@ -310,6 +318,10 @@ async function openDetail(row: AdminDraw) {
   flex-direction: column;
   gap: 12px;
   min-height: 120px;
+}
+.detail-link {
+  font-size: 13px;
+  color: var(--el-color-primary);
 }
 .detail-title {
   margin: 8px 0 0;

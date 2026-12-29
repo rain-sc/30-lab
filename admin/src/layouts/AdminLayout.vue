@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import LocaleSwitch from "@/components/LocaleSwitch.vue";
@@ -10,6 +10,8 @@ const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 const loggingOut = ref(false);
+/** 子頁（/players/:id）也要亮「玩家管理」：用網址的第一段 */
+const activeMenu = computed(() => "/" + (route.path.split("/")[1] ?? ""));
 
 async function logout() {
   loggingOut.value = true;
@@ -27,9 +29,13 @@ async function logout() {
   <el-container class="layout">
     <el-aside width="200px" class="layout-aside">
       <div class="layout-brand">{{ t("app.name") }}</div>
-      <el-menu router :default-active="route.path" class="layout-menu">
+      <el-menu router :default-active="activeMenu" class="layout-menu">
         <el-menu-item index="/dashboard">{{ t("nav.dashboard") }}</el-menu-item>
         <el-menu-item index="/draws">{{ t("nav.draws") }}</el-menu-item>
+        <template v-if="auth.hasRole('OPERATOR')">
+          <el-menu-item index="/players">{{ t("nav.players") }}</el-menu-item>
+          <el-menu-item index="/tickets">{{ t("nav.tickets") }}</el-menu-item>
+        </template>
         <template v-if="auth.hasRole('SUPER_ADMIN')">
           <el-menu-item index="/admins">{{ t("nav.admins") }}</el-menu-item>
           <el-menu-item index="/audit-logs">{{ t("nav.auditLogs") }}</el-menu-item>

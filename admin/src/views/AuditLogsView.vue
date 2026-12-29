@@ -6,8 +6,16 @@ import { listAdmins } from "@/api/admins";
 import { searchAuditLogs, type AuditAction, type AuditLogResponse } from "@/api/auditLogs";
 import { apiErrorText } from "@/i18n";
 import { formatDateTime } from "@/utils/datetime";
+import { formatSigned } from "@/utils/number";
 
-const ACTIONS: AuditAction[] = ["ADMIN_LOGIN", "ADMIN_CREATE", "ADMIN_UPDATE"];
+const ACTIONS: AuditAction[] = [
+  "ADMIN_LOGIN",
+  "ADMIN_CREATE",
+  "ADMIN_UPDATE",
+  "PLAYER_UPDATE",
+  "PLAYER_KICK",
+  "PLAYER_ADJUST_POINTS",
+];
 
 const { t, te, locale } = useI18n();
 
@@ -98,6 +106,8 @@ function detailValue(key: string, value: unknown) {
   if (key === "role" && typeof value === "string" && te(`role.${value}`)) return t(`role.${value}`);
   if (key === "enabled" && typeof value === "boolean") return value ? t("admins.enabled") : t("admins.disabled");
   if (key === "passwordReset") return t("audit.yes");
+  if ((key === "disabled" || key === "kicked") && typeof value === "boolean") return value ? t("audit.yes") : t("audit.no");
+  if (key === "amount" && typeof value === "number") return formatSigned(value, locale.value);
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
@@ -108,7 +118,7 @@ const detailEntries = (row: AuditLogResponse) => Object.entries(row.detail ?? {}
   <el-card shadow="never">
     <el-form inline class="audit-filters" @submit.prevent="search">
       <el-form-item :label="t('audit.action')">
-        <el-select v-model="filters.action" :placeholder="t('audit.all')" clearable style="width: 150px">
+        <el-select v-model="filters.action" :placeholder="t('audit.all')" clearable style="width: 180px">
           <el-option v-for="a in ACTIONS" :key="a" :label="t(`audit.actions.${a}`)" :value="a" />
         </el-select>
       </el-form-item>
