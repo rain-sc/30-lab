@@ -91,6 +91,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 管理員登出（沒登入也回成功） */
+        post: operations["logout_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 管理員登入（同一個管理員會踢掉之前的登入） */
+        post: operations["login_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/wallet": {
         parameters: {
             query?: never;
@@ -270,6 +304,23 @@ export interface paths {
         };
         /** 目前登入的使用者 */
         get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 目前登入的管理員 */
+        get: operations["me_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -555,6 +606,53 @@ export interface components {
              * @example password123
              */
             password: string;
+        };
+        AdminLoginRequest: {
+            /**
+             * @description 管理員帳號（不分大小寫）
+             * @example admin
+             */
+            username: string;
+            /**
+             * @description 密碼
+             * @example change-me-please
+             */
+            password: string;
+        };
+        AdminResponse: {
+            /** @example 6acf47cac63fcceb21f21085 */
+            id: string;
+            /**
+             * @description 帳號（小寫）
+             * @example admin
+             */
+            username: string;
+            /**
+             * @description 顯示名稱
+             * @example Admin
+             */
+            displayName: string;
+            /**
+             * @description 角色
+             * @enum {string}
+             */
+            role: "VIEWER" | "OPERATOR" | "SUPER_ADMIN";
+            /**
+             * Format: date-time
+             * @description 最近一次登入時間（UTC）；login 回傳的是這次登入的時間
+             */
+            lastLoginAt?: string | null;
+        };
+        ResultAdminResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdminResponse"];
         };
         ResultWalletResponse: {
             /**
@@ -1315,6 +1413,50 @@ export interface operations {
             };
         };
     };
+    logout_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultVoid"];
+                };
+            };
+        };
+    };
+    login_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminResponse"];
+                };
+            };
+        };
+    };
     balance: {
         parameters: {
             query?: never;
@@ -1543,6 +1685,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResultUserResponse"];
+                };
+            };
+        };
+    };
+    me_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminResponse"];
                 };
             };
         };
