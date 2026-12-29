@@ -2,9 +2,8 @@
 import { computed, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
-import { ApiError } from "@/api/http";
 import LocaleSwitch from "@/components/LocaleSwitch.vue";
-import { apiErrorText, violationText } from "@/i18n";
+import { useFieldErrors } from "@/composables/useFieldErrors";
 import { safeRedirect } from "@/router";
 import { useAuthStore } from "@/stores/auth";
 
@@ -14,8 +13,7 @@ const router = useRouter();
 const auth = useAuthStore();
 
 const form = reactive({ username: "", password: "" });
-const fieldErrors = reactive({ username: "", password: "" });
-const errorText = ref("");
+const { fieldErrors, formError: errorText, reset: resetErrors, show: showError } = useFieldErrors(["username", "password"] as const);
 const submitting = ref(false);
 
 /** 被導來登入頁的原因（?reason=expired / replaced / loggedOut） */
@@ -23,12 +21,6 @@ const reasonText = computed(() => {
   const reason = route.query.reason;
   return reason === "expired" || reason === "replaced" || reason === "loggedOut" ? t(`login.reason.${reason}`) : "";
 });
-
-function resetErrors() {
-  errorText.value = "";
-  fieldErrors.username = "";
-  fieldErrors.password = "";
-}
 
 async function submit() {
   if (submitting.value) return;
@@ -38,15 +30,7 @@ async function submit() {
     await auth.login(form.username, form.password);
     await router.replace(safeRedirect(route.query.redirect));
   } catch (e) {
-    const violations = e instanceof ApiError ? e.fieldViolations : [];
-    for (const v of violations) {
-      if (v.field === "username" || v.field === "password") {
-        fieldErrors[v.field] = violationText(v.rule);
-      }
-    }
-    if (violations.length === 0) {
-      errorText.value = apiErrorText(e);
-    }
+    showError(e);
     form.password = "";
   } finally {
     submitting.value = false;

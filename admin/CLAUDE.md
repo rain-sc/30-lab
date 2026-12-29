@@ -27,18 +27,20 @@
 
 ```
 src/
-├── api/          http.ts（axios、ApiError、40100/40102 → onSessionLost）、auth.ts（登入 API）
+├── api/          http.ts（axios、ApiError、40100/40102 → onSessionLost）、auth.ts（登入）、admins.ts（管理員帳號）
+├── composables/  useFieldErrors.ts（表單錯誤：40001 對到欄位，其他顯示在表單上方）
 ├── stores/       index.ts（共用的 pinia 實例）、auth.ts（登入的管理員、hasRole、ensureLoaded）
 ├── router/       路由、守衛（未登入 → /login?redirect=…；meta.role 擋角色）、onSessionLost 的處理
 ├── i18n/         index.ts（setLocale、apiErrorText、violationText）、locales/zh-TW.ts、en.ts（en 的型別 = zh-TW，key 少了會報錯）
 ├── layouts/      AdminLayout.vue（側邊選單 + 頂欄）
-├── views/        LoginView、DashboardView（階段 B 前是佔位）、ForbiddenView、NotFoundView
+├── views/        LoginView、DashboardView（階段 B 前是佔位）、AdminsView（SUPER_ADMIN）、ForbiddenView、NotFoundView
 ├── components/   LocaleSwitch.vue
 ├── utils/        datetime.ts（UTC ISO → 本地時間）
 └── types/api.d.ts  npm run gen:api 產生，不要手改
 ```
 
-- 呼叫 API 一律用 `request<T>()`（`api/http.ts`），成功回傳 `data`，失敗丟 `ApiError`；畫面用 `apiErrorText(e)` 顯示，40001 用 `e.fieldViolations` + `violationText(rule)` 對到 `el-form-item` 的 `:error`
+- 呼叫 API 一律用 `request<T>()`（`api/http.ts`），成功回傳 `data`，失敗丟 `ApiError`；列表等畫面用 `apiErrorText(e)` 顯示，表單用 `useFieldErrors([...欄位])` 的 `show(e)`（40001 對到 `el-form-item` 的 `:error`）
+- PATCH 只送有改的欄位（見 `AdminsView` 的 `changes()`）
 - 新頁面：在 `router/index.ts` 加路由（`meta.title` 是 i18n key、`meta.role` 是最低角色），在 `AdminLayout.vue` 的選單加一項
 - `tsconfig` 開了 `erasableSyntaxOnly`：不能用 `enum`、建構子參數屬性（`constructor(readonly x)`）
 - 目前整包引入 Element Plus，建置會有 chunk 超過 500 kB 的警告；之後頁面多了再改成按需引入

@@ -125,6 +125,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 管理員列表，依建立時間由舊到新 */
+        get: operations["list"];
+        put?: never;
+        /** 建立管理員（建立後是啟用的） */
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/admins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** 修改管理員（只改有帶的欄位；改角色、停用、重設密碼會讓對方立刻登出；不能改自己的角色、狀態、密碼） */
+        patch: operations["update"];
+        trace?: never;
+    };
     "/api/wallet": {
         parameters: {
             query?: never;
@@ -637,11 +672,18 @@ export interface components {
              * @enum {string}
              */
             role: "VIEWER" | "OPERATOR" | "SUPER_ADMIN";
+            /** @description 是否啟用；停用的帳號不能登入 */
+            enabled: boolean;
             /**
              * Format: date-time
-             * @description 最近一次登入時間（UTC）；login 回傳的是這次登入的時間
+             * @description 最近一次登入時間（UTC）；login 回傳的是這次登入的時間；從沒登入過是 null
              */
             lastLoginAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 建立時間（UTC）
+             */
+            createdAt: string;
         };
         ResultAdminResponse: {
             /**
@@ -653,6 +695,47 @@ export interface components {
             msg: string;
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["AdminResponse"];
+        };
+        CreateAdminRequest: {
+            /**
+             * @description 帳號，4–20 個英數字或底線，不分大小寫（存成小寫）
+             * @example ops_01
+             */
+            username: string;
+            /**
+             * @description 顯示名稱，去掉頭尾空白後 1–20 個字
+             * @example 營運小王
+             */
+            displayName: string;
+            /**
+             * @description 密碼，12–64 個字元
+             * @example a-long-password-123
+             */
+            password: string;
+            /**
+             * @description 角色
+             * @enum {string}
+             */
+            role: "VIEWER" | "OPERATOR" | "SUPER_ADMIN";
+        };
+        UpdateAdminRequest: {
+            /**
+             * @description 顯示名稱，去掉頭尾空白後 1–20 個字
+             * @example 營運小王
+             */
+            displayName?: string;
+            /**
+             * @description 角色；不能改自己的
+             * @enum {string}
+             */
+            role?: "VIEWER" | "OPERATOR" | "SUPER_ADMIN";
+            /** @description 是否啟用；不能停用自己 */
+            enabled?: boolean;
+            /**
+             * @description 重設密碼，12–64 個字元；不能用這裡改自己的
+             * @example a-new-password-456
+             */
+            password?: string;
         };
         ResultWalletResponse: {
             /**
@@ -1249,6 +1332,35 @@ export interface components {
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["CurrentDrawResponse"];
         };
+        PageResultAdminResponse: {
+            list: components["schemas"]["AdminResponse"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultAdminResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultAdminResponse"];
+        };
     };
     responses: never;
     parameters: never;
@@ -1443,6 +1555,79 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AdminLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminResponse"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultAdminResponse"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAdminRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAdminRequest"];
             };
         };
         responses: {
