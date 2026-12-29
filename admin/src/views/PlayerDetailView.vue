@@ -9,6 +9,7 @@ import {
   getPlayer,
   kickPlayer,
   listTransactions,
+  resetPlayerPassword,
   setPlayerDisabled,
   type AdminPlayerDetail,
   type AdminWalletTransaction,
@@ -94,6 +95,43 @@ async function kick() {
     ElMessage.error(apiErrorText(e));
   } finally {
     acting.value = false;
+  }
+}
+
+// ===== 重設密碼 =====
+const passwordOpen = ref(false);
+const resetting = ref(false);
+const passwordForm = reactive({ password: "", confirm: "" });
+const passwordErrors = useFieldErrors(["password", "confirm"] as const);
+
+function openPassword() {
+  Object.assign(passwordForm, { password: "", confirm: "" });
+  passwordErrors.reset();
+  passwordOpen.value = true;
+}
+
+async function submitPassword() {
+  const p = detail.value?.player;
+  if (!p || resetting.value) return;
+  passwordErrors.reset();
+  // 兩次不一樣是前端自己擋（後端只收一個密碼）
+  if (passwordForm.password !== passwordForm.confirm) {
+    passwordErrors.fieldErrors.confirm = t("players.passwordMismatch");
+    return;
+  }
+  resetting.value = true;
+  try {
+    const { kicked } = await resetPlayerPassword(p.id, passwordForm.password);
+    passwordOpen.value = false;
+    ElMessage.success(kicked ? t("players.passwordResetKicked") : t("players.passwordReset"));
+    await load();
+  } catch (e) {
+    passwordErrors.show(e);
+  } finally {
+    // 不管成功失敗都清掉，密碼不要留在記憶體的表單裡
+    passwordForm.password = "";
+    passwordForm.confirm = "";
+    resetting.value = false;
   }
 }
 
@@ -195,6 +233,7 @@ onMounted(() => {
           </div>
           <div class="player-actions">
             <el-button type="primary" :disabled="acting" @click="openAdjust">{{ t("players.adjust") }}</el-button>
+            <el-button :disabled="acting" @click="openPassword">{{ t("players.resetPassword") }}</el-button>
             <el-button :disabled="acting || !detail.online" @click="kick">{{ t("players.kick") }}</el-button>
             <el-button :type="detail.player.disabled ? 'success' : 'danger'" plain :loading="acting" @click="toggleDisabled">
               {{ detail.player.disabled ? t("players.enable") : t("players.disable") }}
@@ -297,6 +336,29 @@ onMounted(() => {
     <template #footer>
       <el-button @click="adjustOpen = false">{{ t("admins.cancel") }}</el-button>
       <el-button type="primary" native-type="submit" form="adjust-form" :loading="adjusting">{{ t("players.confirm") }}</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- 重設密碼 -->
+  <el-dialog
+    v-model="passwordOpen"
+    :title="detail ? t('players.resetPasswordTitle', { name: detail.player.username }) : ''"
+    width="420px"
+    :close-on-click-modal="false"
+  >
+    <el-alert :title="t('players.resetPasswordHint')" type="warning" :closable="false" class="player-alert" />
+    <el-alert v-if="passwordErrors.formError.value" :title="passwordErrors.formError.value" type="error" show-icon :closable="false" class="player-alert" />
+    <el-form id="password-form" method="post" label-position="top" @submit.prevent="submitPassword">
+      <el-form-item :label="t('players.newPassword')" :error="passwordErrors.fieldErrors.password">
+        <el-input v-model="passwordForm.password" type="password" show-password autocomplete="new-password" maxlength="64" :placeholder="t('players.passwordRule')" />
+      </el-form-item>
+      <el-form-item :label="t('players.confirmPassword')" :error="passwordErrors.fieldErrors.confirm">
+        <el-input v-model="passwordForm.confirm" type="password" show-password autocomplete="new-password" maxlength="64" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="passwordOpen = false">{{ t("admins.cancel") }}</el-button>
+      <el-button type="primary" native-type="submit" form="password-form" :loading="resetting">{{ t("players.resetPassword") }}</el-button>
     </template>
   </el-dialog>
 </template>

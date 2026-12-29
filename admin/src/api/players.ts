@@ -20,6 +20,10 @@ export const getPlayer = (id: string) =>
 export const setPlayerDisabled = (id: string, disabled: boolean) =>
   request<AdminPlayer>({ method: "PATCH", url: `/admin/players/${encodeURIComponent(id)}`, data: { disabled } });
 
+/** 重設密碼並踢下線；kicked = 有沒有踢掉一個登入中的 session */
+export const resetPlayerPassword = (id: string, password: string) =>
+  request<{ kicked: boolean }>({ method: "POST", url: `/admin/players/${encodeURIComponent(id)}/password`, data: { password } });
+
 export const kickPlayer = (id: string) =>
   request<{ kicked: boolean }>({ method: "POST", url: `/admin/players/${encodeURIComponent(id)}/kick` });
 

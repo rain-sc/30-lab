@@ -154,6 +154,7 @@ const en: typeof zhTW = {
     targetId: "Target ID",
     noActorId: "Failed sign-in: this is the username that was entered and may not exist",
     actions: {
+      PLAYER_RESET_PASSWORD: "Reset player password",
       BOTS_UPDATE: "Bot settings",
       EXPORT_CSV: "Export CSV",
       SETTINGS_UPDATE: "Change game settings",
@@ -194,6 +195,15 @@ const en: typeof zhTW = {
     },
   },
   players: {
+    resetPassword: "Reset password",
+    resetPasswordTitle: "Reset password for {name}",
+    resetPasswordHint: "The player will be signed out immediately and must sign in with the new password. Share it with them securely.",
+    newPassword: "New password",
+    confirmPassword: "Confirm password",
+    passwordRule: "8–64 characters",
+    passwordMismatch: "The passwords don't match",
+    passwordReset: "Password reset",
+    passwordResetKicked: "Password reset and the player was signed out",
     kind: "Type",
     human: "Human",
     bot: "Bot",

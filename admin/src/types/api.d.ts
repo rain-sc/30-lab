@@ -163,6 +163,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/players/{id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 重設玩家密碼（8–64 個字元）並踢下線，玩家要用新密碼重新登入；data.kicked = 有沒有踢掉一個登入中的 session */
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/players/{id}/kick": {
         parameters: {
             query?: never;
@@ -1448,6 +1465,13 @@ export interface components {
             /**
              * @description 密碼
              * @example password123
+             */
+            password: string;
+        };
+        ResetPlayerPasswordRequest: {
+            /**
+             * @description 新密碼，8–64 個字元（跟玩家註冊的規則一樣）
+             * @example new-password-123
              */
             password: string;
         };
@@ -2975,7 +2999,7 @@ export interface components {
              * @description 動作代碼（翻譯在前端）
              * @enum {string}
              */
-            action: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE";
+            action: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE";
             /** @description 是否成功 */
             success: boolean;
             /**
@@ -3423,6 +3447,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResultUserResponse"];
+                };
+            };
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPlayerPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultMapStringBoolean"];
                 };
             };
         };
@@ -4277,7 +4327,7 @@ export interface operations {
     auditLogs: {
         parameters: {
             query?: {
-                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE";
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE";
                 actorId?: string;
                 success?: boolean;
                 /** @description 起（含），UTC ISO */
@@ -4430,7 +4480,7 @@ export interface operations {
     search_2: {
         parameters: {
             query?: {
-                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE";
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE";
                 /** @description 操作者 id */
                 actorId?: string;
                 success?: boolean;

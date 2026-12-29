@@ -152,6 +152,7 @@ export default {
     targetId: "對象 id",
     noActorId: "登入失敗：這是輸入的帳號，不一定存在",
     actions: {
+      PLAYER_RESET_PASSWORD: "重設玩家密碼",
       BOTS_UPDATE: "機器人設定",
       EXPORT_CSV: "匯出 CSV",
       SETTINGS_UPDATE: "修改遊戲設定",
@@ -192,6 +193,15 @@ export default {
     },
   },
   players: {
+    resetPassword: "重設密碼",
+    resetPasswordTitle: "重設 {name} 的密碼",
+    resetPasswordHint: "重設後玩家會立刻被登出，要用新密碼重新登入。請用安全的方式把新密碼告訴玩家。",
+    newPassword: "新密碼",
+    confirmPassword: "再輸入一次",
+    passwordRule: "8–64 個字元",
+    passwordMismatch: "兩次輸入的密碼不一樣",
+    passwordReset: "已重設密碼",
+    passwordResetKicked: "已重設密碼，並把玩家登出",
     kind: "類型",
     human: "真人",
     bot: "機器人",
