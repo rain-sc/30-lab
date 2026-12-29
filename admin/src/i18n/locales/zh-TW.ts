@@ -9,6 +9,7 @@ export default {
     language: "語言",
   },
   nav: {
+    reports: "報表",
     settings: "遊戲設定",
     system: "維護與公告",
     players: "玩家管理",
@@ -150,6 +151,7 @@ export default {
     targetId: "對象 id",
     noActorId: "登入失敗：這是輸入的帳號，不一定存在",
     actions: {
+      EXPORT_CSV: "匯出 CSV",
       SETTINGS_UPDATE: "修改遊戲設定",
       MAINTENANCE_UPDATE: "維護模式",
       ANNOUNCEMENT_CREATE: "新增公告",
@@ -163,6 +165,7 @@ export default {
       ADMIN_UPDATE: "修改管理員",
     },
     detailKey: {
+      report: "報表",
       version: "版本",
       prizes: "獎金",
       betting: "下注上限",
@@ -322,6 +325,21 @@ export default {
     deleteConfirm: "刪除公告「{title}」？",
     deleted: "已刪除",
     phase: { active: "顯示中", scheduled: "未開始", ended: "已結束" },
+  },
+  reports: {
+    daily: "每日報表",
+    draws: "每期報表",
+    total: "合計",
+    empty: "這段期間沒有資料",
+    adjustment: "手動調整",
+    profit: "盈虧",
+    dailyHint: "依本地日期（{tz}）分天，最多 366 天；合計的下注人數是整段去重",
+    drawsHint: "依開獎時間，最多 31 天",
+  },
+  export: {
+    button: "匯出 CSV",
+    done: "已匯出 {rows} 筆",
+    truncated: "資料太多，只匯出前 {rows} 筆（共 {total} 筆）。請縮小範圍或加上條件再匯出。",
   },
   forbidden: {
     title: "沒有權限",

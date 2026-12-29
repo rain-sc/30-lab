@@ -556,6 +556,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/reports/draws": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 每期報表：開獎時間在 from 0 點 ～ to 隔天 0 點（tz）之間的期，由舊到新；最多 31 天 */
+        get: operations["draws"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 每日報表：from ～ to（含頭尾，依 tz 的日期），最多 366 天，超過或 from 晚於 to 是 40000 */
+        get: operations["daily"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/players": {
         parameters: {
             query?: never;
@@ -582,6 +616,108 @@ export interface paths {
         };
         /** 玩家的積分流水（含調整原因），由新到舊 */
         get: operations["transactions_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/exports/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 注單（條件同 GET /api/admin/tickets） */
+        get: operations["tickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/exports/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 玩家（條件同 GET /api/admin/players） */
+        get: operations["players"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/exports/players/{id}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 某個玩家的積分流水（含調整原因） */
+        get: operations["playerTransactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/exports/draw-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 每期報表（最多 31 天） */
+        get: operations["drawReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/exports/daily-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 每日報表（最後一列是合計） */
+        get: operations["dailyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/exports/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 審計日誌（條件同 GET /api/admin/audit-logs） */
+        get: operations["auditLogs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2140,6 +2276,208 @@ export interface components {
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["PageResultGameSettingsResponse"];
         };
+        DrawReportRow: {
+            drawNo: string;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED" | "DRAWN" | "SETTLED";
+            /**
+             * Format: date-time
+             * @description 預定開獎時間
+             */
+            drawAt: string;
+            /** @description 開出的順序；還沒開獎是 null */
+            numbers?: number[] | null;
+            /** Format: int32 */
+            specialNumber?: number | null;
+            /** Format: int64 */
+            tickets: number;
+            /** Format: int64 */
+            lines: number;
+            /** Format: int64 */
+            betAmount: number;
+            /**
+             * Format: int64
+             * @description 已判獎的獎金
+             */
+            payout: number;
+            /**
+             * Format: int64
+             * @description 投注額 − 派彩
+             */
+            profit: number;
+            /**
+             * Format: int32
+             * @description 中獎人數；結算完才有
+             */
+            winnerCount?: number | null;
+            /**
+             * Format: int64
+             * @description 頭獎彩池；結算完才有
+             */
+            poolAmount?: number | null;
+            /**
+             * Format: int32
+             * @description 頭獎注數
+             */
+            jackpotWinners?: number | null;
+            /**
+             * Format: int64
+             * @description 滾入下一期
+             */
+            jackpotRollover?: number | null;
+            /**
+             * Format: int32
+             * @description 這一期用的遊戲設定版本
+             */
+            settingsVersion: number;
+        };
+        PageResultDrawReportRow: {
+            list: components["schemas"]["DrawReportRow"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultDrawReportRow: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultDrawReportRow"];
+        };
+        DailyReportResponse: {
+            /**
+             * @description 分天用的時區
+             * @example Asia/Taipei
+             */
+            timezone: string;
+            /**
+             * Format: date
+             * @description 第一天（含）
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description 最後一天（含）
+             */
+            to: string;
+            /** @description 每天一筆，由舊到新；沒有資料的天數字是 0 */
+            days: components["schemas"]["Day"][];
+            /** @description 整個區間的合計；bettors 是整段去重，不是每天加總 */
+            totals: components["schemas"]["Totals"];
+        };
+        Day: {
+            /** @example 2026-12-29 */
+            date: string;
+            /**
+             * Format: int64
+             * @description 投注額
+             */
+            betAmount: number;
+            /**
+             * Format: int64
+             * @description 派彩
+             */
+            payout: number;
+            /**
+             * Format: int64
+             * @description 系統盈虧 = 投注額 − 派彩
+             */
+            profit: number;
+            /**
+             * Format: double
+             * @description 回收率 = 派彩 ÷ 投注額；沒有投注是 null
+             */
+            payoutRatio?: number | null;
+            /**
+             * Format: int64
+             * @description 註冊贈送
+             */
+            signupBonus: number;
+            /**
+             * Format: int64
+             * @description 每日簽到
+             */
+            dailyBonus: number;
+            /**
+             * Format: int64
+             * @description 後台手動調整（淨額）
+             */
+            adjustment: number;
+            /**
+             * Format: int64
+             * @description 新註冊
+             */
+            newUsers: number;
+            /**
+             * Format: int64
+             * @description 下注人數（當天去重）
+             */
+            bettors: number;
+            /**
+             * Format: int64
+             * @description 注單數
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 注數
+             */
+            lines: number;
+        };
+        ResultDailyReportResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["DailyReportResponse"];
+        };
+        Totals: {
+            /** Format: int64 */
+            betAmount: number;
+            /** Format: int64 */
+            payout: number;
+            /** Format: int64 */
+            profit: number;
+            /** Format: double */
+            payoutRatio?: number | null;
+            /** Format: int64 */
+            signupBonus: number;
+            /** Format: int64 */
+            dailyBonus: number;
+            /** Format: int64 */
+            adjustment: number;
+            /** Format: int64 */
+            newUsers: number;
+            /**
+             * Format: int64
+             * @description 整段區間的下注人數（去重）
+             */
+            bettors: number;
+            /** Format: int64 */
+            tickets: number;
+            /** Format: int64 */
+            lines: number;
+        };
         PageResultAdminPlayerResponse: {
             list: components["schemas"]["AdminPlayerResponse"][];
             /**
@@ -2383,48 +2721,6 @@ export interface components {
             /** @description 由舊到新，每天一筆（沒有資料的天也有，數字是 0）；最後一筆是今天（還沒過完） */
             days: components["schemas"]["Day"][];
         };
-        Day: {
-            /**
-             * @description 日期（該時區）
-             * @example 2026-12-29
-             */
-            date: string;
-            /**
-             * Format: int64
-             * @description 投注額
-             */
-            betAmount: number;
-            /**
-             * Format: int64
-             * @description 派彩
-             */
-            payout: number;
-            /**
-             * Format: int64
-             * @description 系統盈虧 = 投注額 − 派彩
-             */
-            profit: number;
-            /**
-             * Format: int64
-             * @description 發出的獎勵（註冊 + 簽到）
-             */
-            bonus: number;
-            /**
-             * Format: int64
-             * @description 新註冊人數
-             */
-            newUsers: number;
-            /**
-             * Format: int64
-             * @description 下注人數（去重）
-             */
-            bettors: number;
-            /**
-             * Format: int64
-             * @description 注單數
-             */
-            tickets: number;
-        };
         ResultDashboardTrendResponse: {
             /**
              * Format: int32
@@ -2529,7 +2825,7 @@ export interface components {
              * @description 動作代碼（翻譯在前端）
              * @enum {string}
              */
-            action: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE";
+            action: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV";
             /** @description 是否成功 */
             success: boolean;
             /**
@@ -3543,6 +3839,62 @@ export interface operations {
             };
         };
     };
+    draws: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                tz?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultDrawReportRow"];
+                };
+            };
+        };
+    };
+    daily: {
+        parameters: {
+            query: {
+                /** @description 第一天，例如 2026-12-01 */
+                from: string;
+                /** @description 最後一天（含） */
+                to: string;
+                /**
+                 * @description IANA 時區
+                 * @example Asia/Taipei
+                 */
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultDailyReportResponse"];
+                };
+            };
+        };
+    };
     search_1: {
         parameters: {
             query?: {
@@ -3591,6 +3943,163 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResultPageResultAdminWalletTransactionResponse"];
+                };
+            };
+        };
+    };
+    tickets: {
+        parameters: {
+            query?: {
+                userId?: string;
+                drawNo?: string;
+                status?: "PENDING" | "LOST" | "WON" | "PAID";
+                betType?: "SINGLE" | "MULTIPLE" | "BANKER";
+                tz?: string;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv（UTF-8 含 BOM）；失敗時是一般的 { code, msg, data } JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    players: {
+        parameters: {
+            query?: {
+                keyword?: string;
+                disabled?: boolean;
+                tz?: string;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv（UTF-8 含 BOM）；失敗時是一般的 { code, msg, data } JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    playerTransactions: {
+        parameters: {
+            query?: {
+                tz?: string;
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv（UTF-8 含 BOM）；失敗時是一般的 { code, msg, data } JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    drawReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                tz?: string;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv（UTF-8 含 BOM）；失敗時是一般的 { code, msg, data } JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    dailyReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                tz?: string;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv（UTF-8 含 BOM）；失敗時是一般的 { code, msg, data } JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    auditLogs: {
+        parameters: {
+            query?: {
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV";
+                actorId?: string;
+                success?: boolean;
+                /** @description 起（含），UTC ISO */
+                from?: string;
+                /** @description 迄（不含），UTC ISO */
+                to?: string;
+                tz?: string;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv（UTF-8 含 BOM）；失敗時是一般的 { code, msg, data } JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
         };
@@ -3717,7 +4226,7 @@ export interface operations {
     search_2: {
         parameters: {
             query?: {
-                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE";
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV";
                 /** @description 操作者 id */
                 actorId?: string;
                 success?: boolean;

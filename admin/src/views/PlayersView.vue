@@ -4,6 +4,7 @@ import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { searchPlayers, type AdminPlayer } from "@/api/players";
+import ExportButton from "@/components/ExportButton.vue";
 import { apiErrorText } from "@/i18n";
 import { formatDateTime } from "@/utils/datetime";
 import { formatInt } from "@/utils/number";
@@ -62,6 +63,10 @@ onMounted(load);
       </el-form-item>
       <el-form-item>
         <el-button type="primary" native-type="submit">{{ t("audit.search") }}</el-button>
+        <ExportButton
+          url="/admin/exports/players"
+          :params="() => ({ keyword: filters.keyword.trim() || undefined, disabled: filters.status === '' ? undefined : filters.status === 'disabled' })"
+        />
       </el-form-item>
     </el-form>
 

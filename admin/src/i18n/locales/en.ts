@@ -11,6 +11,7 @@ const en: typeof zhTW = {
     language: "Language",
   },
   nav: {
+    reports: "Reports",
     settings: "Game settings",
     system: "Maintenance & notices",
     players: "Players",
@@ -152,6 +153,7 @@ const en: typeof zhTW = {
     targetId: "Target ID",
     noActorId: "Failed sign-in: this is the username that was entered and may not exist",
     actions: {
+      EXPORT_CSV: "Export CSV",
       SETTINGS_UPDATE: "Change game settings",
       MAINTENANCE_UPDATE: "Maintenance mode",
       ANNOUNCEMENT_CREATE: "New announcement",
@@ -165,6 +167,7 @@ const en: typeof zhTW = {
       ADMIN_UPDATE: "Edit admin",
     },
     detailKey: {
+      report: "Report",
       version: "Version",
       prizes: "Prizes",
       betting: "Betting limits",
@@ -324,6 +327,21 @@ const en: typeof zhTW = {
     deleteConfirm: "Delete the announcement \"{title}\"?",
     deleted: "Deleted",
     phase: { active: "Showing", scheduled: "Scheduled", ended: "Ended" },
+  },
+  reports: {
+    daily: "Daily report",
+    draws: "Draw report",
+    total: "Total",
+    empty: "No data for this period",
+    adjustment: "Adjustments",
+    profit: "Profit",
+    dailyHint: "Grouped by local date ({tz}), up to 366 days. Total players who bet are counted once across the period.",
+    drawsHint: "By draw time, up to 31 days",
+  },
+  export: {
+    button: "Export CSV",
+    done: "Exported {rows} rows",
+    truncated: "Too much data: only the first {rows} of {total} rows were exported. Narrow the range or add filters.",
   },
   forbidden: {
     title: "No permission",

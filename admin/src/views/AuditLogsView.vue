@@ -4,6 +4,7 @@ import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { listAdmins } from "@/api/admins";
 import { searchAuditLogs, type AuditAction, type AuditLogResponse } from "@/api/auditLogs";
+import ExportButton from "@/components/ExportButton.vue";
 import { apiErrorText } from "@/i18n";
 import { formatDateTime } from "@/utils/datetime";
 import { formatSigned } from "@/utils/number";
@@ -20,6 +21,7 @@ const ACTIONS: AuditAction[] = [
   "ANNOUNCEMENT_CREATE",
   "ANNOUNCEMENT_UPDATE",
   "ANNOUNCEMENT_DELETE",
+  "EXPORT_CSV",
 ];
 
 const { t, te, locale } = useI18n();
@@ -63,6 +65,15 @@ async function load() {
     loading.value = false;
   }
 }
+
+/** 匯出用：跟查詢一樣的條件 */
+const exportParams = () => ({
+  action: filters.action || undefined,
+  success: filters.result === "" ? undefined : filters.result === "success",
+  actorId: filters.actorId || undefined,
+  from: filters.range ? filters.range[0].toISOString() : undefined,
+  to: filters.range ? new Date(filters.range[1].getTime() + 1000).toISOString() : undefined,
+});
 
 function search() {
   page.value = 1;
@@ -149,6 +160,7 @@ const detailEntries = (row: AuditLogResponse) => Object.entries(row.detail ?? {}
       <el-form-item>
         <el-button type="primary" native-type="submit">{{ t("audit.search") }}</el-button>
         <el-button @click="resetFilters">{{ t("audit.reset") }}</el-button>
+        <ExportButton url="/admin/exports/audit-logs" :params="exportParams" />
       </el-form-item>
     </el-form>
 

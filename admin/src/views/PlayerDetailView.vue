@@ -13,6 +13,7 @@ import {
   type AdminPlayerDetail,
   type AdminWalletTransaction,
 } from "@/api/players";
+import ExportButton from "@/components/ExportButton.vue";
 import TicketList from "@/components/TicketList.vue";
 import { useFieldErrors } from "@/composables/useFieldErrors";
 import { apiErrorText } from "@/i18n";
@@ -231,6 +232,9 @@ onMounted(() => {
     <el-card shadow="never">
       <el-tabs v-model="tab">
         <el-tab-pane :label="t('players.transactions')" name="transactions">
+          <div class="player-tx-toolbar">
+            <ExportButton :url="`/admin/exports/players/${encodeURIComponent(playerId)}/transactions`" />
+          </div>
           <el-alert v-if="txError" :title="txError" type="error" show-icon :closable="false" class="player-alert">
             <el-button size="small" @click="loadTx">{{ t("app.retry") }}</el-button>
           </el-alert>
@@ -338,6 +342,11 @@ onMounted(() => {
 }
 .player-alert {
   margin-bottom: 16px;
+}
+.player-tx-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
 }
 .player-pagination {
   margin-top: 16px;

@@ -3,6 +3,7 @@
 import { onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { searchTickets, type AdminTicket, type BetType, type TicketStatus } from "@/api/tickets";
+import ExportButton from "@/components/ExportButton.vue";
 import TicketDetailDrawer from "@/components/TicketDetailDrawer.vue";
 import { apiErrorText } from "@/i18n";
 import { formatDateTime } from "@/utils/datetime";
@@ -70,6 +71,14 @@ function reset() {
 watch(() => props.userId, search);
 onMounted(load);
 
+/** 匯出用：跟畫面上的篩選一樣 */
+const exportParams = () => ({
+  userId: props.userId,
+  drawNo: filters.drawNo.trim() || undefined,
+  status: filters.status || undefined,
+  betType: filters.betType || undefined,
+});
+
 defineExpose({ reload: load });
 </script>
 
@@ -92,6 +101,7 @@ defineExpose({ reload: load });
       <el-form-item>
         <el-button type="primary" native-type="submit">{{ t("audit.search") }}</el-button>
         <el-button @click="reset">{{ t("audit.reset") }}</el-button>
+        <ExportButton url="/admin/exports/tickets" :params="exportParams" />
       </el-form-item>
     </el-form>
 

@@ -32,6 +32,7 @@ async function logout() {
       <el-menu router :default-active="activeMenu" class="layout-menu">
         <el-menu-item index="/dashboard">{{ t("nav.dashboard") }}</el-menu-item>
         <el-menu-item index="/draws">{{ t("nav.draws") }}</el-menu-item>
+        <el-menu-item index="/reports">{{ t("nav.reports") }}</el-menu-item>
         <template v-if="auth.hasRole('OPERATOR')">
           <el-menu-item index="/players">{{ t("nav.players") }}</el-menu-item>
           <el-menu-item index="/tickets">{{ t("nav.tickets") }}</el-menu-item>

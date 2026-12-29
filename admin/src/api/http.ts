@@ -93,3 +93,59 @@ export async function request<T>(config: AxiosRequestConfig): Promise<T> {
     throw new ApiError(NETWORK_ERROR, e instanceof Error ? e.message : String(e), null);
   }
 }
+
+/** 下載的結果：被截斷（超過後端的匯出上限）時 truncated = true */
+export type DownloadResult = { filename: string; total: number; rows: number; truncated: boolean };
+
+/** 匯出要查比較多資料，逾時放寬一點 */
+const DOWNLOAD_TIMEOUT_MS = 60000;
+
+/**
+ * 下載檔案（CSV 匯出）。成功時觸發瀏覽器下載，回傳筆數資訊；失敗時後端回的是 { code, msg, data } 的 JSON，
+ * 用 responseType: "blob" 拿到的也是 Blob，要讀出來轉成 ApiError。
+ * 用 axios 而不是 <a href>：cookie 一樣會帶（同源），而且失敗時可以在畫面上顯示錯誤，不會下載到一個 JSON 檔。
+ */
+export async function download(url: string, params: Record<string, unknown>): Promise<DownloadResult> {
+  let res;
+  try {
+    res = await http.get<Blob>(url, { params, responseType: "blob", timeout: DOWNLOAD_TIMEOUT_MS });
+  } catch (e) {
+    if (e instanceof AxiosError && e.response?.data instanceof Blob) {
+      throw toApiError(await blobToJson(e.response.data), {});
+    }
+    throw new ApiError(NETWORK_ERROR, e instanceof Error ? e.message : String(e), null);
+  }
+  const type = String(res.headers["content-type"] ?? "");
+  if (!type.startsWith("text/csv")) {
+    throw toApiError(await blobToJson(res.data), {});
+  }
+  const filename = filenameOf(String(res.headers["content-disposition"] ?? "")) ?? "export.csv";
+  const href = URL.createObjectURL(res.data);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(href);
+  return {
+    filename,
+    total: Number(res.headers["x-export-total"] ?? 0),
+    rows: Number(res.headers["x-export-rows"] ?? 0),
+    truncated: res.headers["x-export-truncated"] === "true",
+  };
+}
+
+async function blobToJson(blob: Blob): Promise<unknown> {
+  try {
+    return JSON.parse(await blob.text());
+  } catch {
+    return null;
+  }
+}
+
+/** Content-Disposition: attachment; filename="tickets-20261229-1236.csv" */
+function filenameOf(disposition: string): string | null {
+  const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+  return m ? decodeURIComponent(m[1]) : null;
+}
