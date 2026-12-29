@@ -16,6 +16,14 @@
 
 ---
 
+## 2026-12-29（彈幕：下注、中獎即時推播）
+- 【新增】WebSocket topic `/topic/feed`（不用登入）：`{ type: "BET" | "WIN", at, drawNo, nickname, betType, lines, amount, tier }`
+  - `BET`：有人下注成功（`lines` 注數、`amount` 投注額）；重送同一張注單不會再推
+  - `WIN`：一期結算完，依獎金由高到低推前 20 名（`tier` 最高獎級、`lines` 中了幾注、`amount` 這期總獎金）。**後端結算完就推（開獎後 1～2 秒），前端要等這期的開獎動畫播完才顯示**
+  - 只有公開資訊（暱稱），沒有帳號、使用者 id、選的號碼；機器人的下注也會推
+- 後端：下注、結算發出 Spring 應用程式事件（`TicketPlacedEvent`、`DrawSettledEvent`），新的 `feed` 模組聽了再推；推播失敗不影響下注和結算
+- 【已完成】（遊戲端，同一天）`features/draw/Danmaku.tsx`：桌面疊在 3D 舞台上（3 行）、手機在頂部卡片下面一條（1 行）；右上角開關
+
 ## 2026-12-29（後端：後台重設玩家密碼）
 - 【新增】`POST /api/admin/players/{id}/password`（`OPERATOR` 以上）：body `{ password }`（8–64 字元），重設後把玩家踢下線，回 `{ kicked }`；已匯出 `openapi.json`
 - 新的審計動作 `PLAYER_RESET_PASSWORD`（detail 只有 `passwordReset: true`）

@@ -4,6 +4,7 @@ import com.thirtylab.betting.dto.PlaceBetRequest;
 import com.thirtylab.betting.dto.PlaceBetResponse;
 import com.thirtylab.betting.dto.RecentWin;
 import com.thirtylab.betting.dto.TicketResponse;
+import com.thirtylab.betting.event.TicketPlacedEvent;
 import com.thirtylab.betting.model.*;
 import com.thirtylab.betting.repository.TicketRepository;
 import com.thirtylab.common.BusinessException;
@@ -17,6 +18,7 @@ import com.thirtylab.draw.service.DrawService;
 import com.thirtylab.wallet.model.WalletTransactionType;
 import com.thirtylab.wallet.service.WalletService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.domain.Pageable;
@@ -50,6 +52,7 @@ public class BettingService {
     private final MaintenanceService maintenanceService;
     private final GameProperties gameProperties;
     private final MongoTemplate mongoTemplate;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PlaceBetResponse place(String userId, PlaceBetRequest req, Instant now) {
         for (int attempt = 1; ; attempt++) {
@@ -113,6 +116,9 @@ public class BettingService {
             Ticket saved = ticketRepository.insert(ticket);
             return walletService.debit(userId, saved.getCost(), WalletTransactionType.BET, saved.getId());
         });
+        // 交易提交之後才發：失敗回滾的注單不會出現在彈幕上
+        eventPublisher.publishEvent(new TicketPlacedEvent(ticket.getId(), userId, ticket.getDrawNo(), ticket.getBetType(),
+                ticket.getLines().size(), ticket.getCost(), now));
         return new PlaceBetResponse(TicketResponse.from(ticket), balance);
     }
 

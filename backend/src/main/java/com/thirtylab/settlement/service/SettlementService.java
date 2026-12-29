@@ -14,6 +14,8 @@ import com.thirtylab.settlement.dto.JackpotResponse;
 import com.thirtylab.wallet.model.WalletTransactionType;
 import com.thirtylab.wallet.service.WalletService;
 import lombok.RequiredArgsConstructor;
+import com.thirtylab.settlement.event.DrawSettledEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -27,6 +29,7 @@ public class SettlementService {
     private final DrawService drawService;
     private final BettingService bettingService;
     private final WalletService walletService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public Optional<Draw> settleNext(Instant now){
         return drawService.nextToSettle().map(draw -> settle(draw,now));
@@ -75,7 +78,10 @@ public class SettlementService {
             bettingService.markPaid(ticket.getId(), now);
         }
         PrizeSummary prizeSummary = summarize(prizeCalculator, draw, tickets, share);
-        return drawService.markSettled(draw.getDrawNo(), pool, jackpotLines, rollover, prizeSummary, now);
+        Draw settled = drawService.markSettled(draw.getDrawNo(), pool, jackpotLines, rollover, prizeSummary, now);
+        // 派彩都做完才發：聽的人（例如中獎彈幕）查得到這期完整的中獎名單
+        eventPublisher.publishEvent(new DrawSettledEvent(draw.getDrawNo()));
+        return settled;
     }
 
     // 補算：已結算但還沒有獎級統計的期數（這個功能上線前結算的）；可以重複執行，補過的不會再補
