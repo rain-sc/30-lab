@@ -16,6 +16,12 @@
 
 ---
 
+## 2026-12-29（後端 A4：審計日誌；階段 A 完成）
+- 【新增】`GET /api/admin/audit-logs`（只有 `SUPER_ADMIN`），條件 `action`、`actorId`、`success`、`from`、`to`，細節見 [docs/admin.md](admin.md)「A4 審計日誌」；已匯出 `openapi.json`
+- 動作代碼 `ADMIN_LOGIN`、`ADMIN_CREATE`、`ADMIN_UPDATE`，翻譯在前端；`detail` 的 key 依動作不同（表格在 docs/admin.md）
+- 後端新依賴 `spring-boot-starter-aspectj`（AOP）；cloud profile 加了 `server.forward-headers-strategy=native`，上線時審計的 IP 才是使用者的
+- 【已完成】（後台前端，同一天）審計日誌頁：篩選（動作、結果、時間範圍）、分頁、展開看內容
+
 ## 2026-12-29（後端 A3：角色權限、管理員帳號）
 - 【新增】`GET /api/admin/admins`、`POST /api/admin/admins`、`PATCH /api/admin/admins/{id}`（只有 `SUPER_ADMIN`），細節見 [docs/admin.md](admin.md)「A3 角色權限與管理員帳號」；已匯出 `openapi.json`
 - 【修改】`AdminResponse` 多了 `enabled`、`createdAt`（login、`/me` 也會回傳，只是新增欄位）

@@ -1,6 +1,8 @@
 package com.thirtylab.admin.controller;
 
+import com.thirtylab.admin.audit.Audited;
 import com.thirtylab.admin.dto.AdminLoginRequest;
+import com.thirtylab.admin.model.AuditAction;
 import com.thirtylab.admin.dto.AdminResponse;
 import com.thirtylab.admin.service.AdminAuthService;
 import com.thirtylab.common.Result;
@@ -32,6 +34,7 @@ public class AdminAuthController {
     private final AuthProperties authProperties;
 
     @PostMapping("/login")
+    @Audited(action = AuditAction.ADMIN_LOGIN, actor = "#req.username")
     @Operation(summary = "管理員登入（同一個管理員會踢掉之前的登入）")
     public ResponseEntity<Result<AdminResponse>> login(@Valid @RequestBody AdminLoginRequest req) {
         AdminAuthService.LoginResult result = adminAuthService.login(req);

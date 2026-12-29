@@ -107,6 +107,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
+		<!-- AOP（@Aspect）：後台的審計日誌。Spring Boot 4 把 spring-boot-starter-aop 改名成 aspectj -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-aspectj</artifactId>
+		</dependency>
 		<!-- JWT：api 編譯時用，impl / jackson 執行時才需要 -->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>

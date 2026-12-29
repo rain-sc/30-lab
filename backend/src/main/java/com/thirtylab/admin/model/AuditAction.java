@@ -1,0 +1,9 @@
+package com.thirtylab.admin.model;
+
+/** 審計動作的代碼；翻譯在後台前端的 i18n。新增動作時前端要加翻譯 */
+public enum AuditAction {
+    /** 管理員登入（成功、失敗都記） */
+    ADMIN_LOGIN,
+    ADMIN_CREATE,
+    ADMIN_UPDATE,
+}

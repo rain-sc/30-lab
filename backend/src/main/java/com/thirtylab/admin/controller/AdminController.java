@@ -1,6 +1,8 @@
 package com.thirtylab.admin.controller;
 
+import com.thirtylab.admin.audit.Audited;
 import com.thirtylab.admin.dto.AdminResponse;
+import com.thirtylab.admin.model.AuditAction;
 import com.thirtylab.admin.dto.CreateAdminRequest;
 import com.thirtylab.admin.dto.UpdateAdminRequest;
 import com.thirtylab.admin.service.AdminService;
@@ -32,12 +34,14 @@ public class AdminController {
     }
 
     @PostMapping
+    @Audited(action = AuditAction.ADMIN_CREATE, target = "#data?.id", detail = "#req.auditDetail()")
     @Operation(summary = "建立管理員（建立後是啟用的）")
     public Result<AdminResponse> create(@Valid @RequestBody CreateAdminRequest req) {
         return Result.ok(adminService.create(req));
     }
 
     @PatchMapping("/{id}")
+    @Audited(action = AuditAction.ADMIN_UPDATE, target = "#id", detail = "#req.auditDetail()")
     @Operation(summary = "修改管理員（只改有帶的欄位；改角色、停用、重設密碼會讓對方立刻登出；不能改自己的角色、狀態、密碼）")
     public Result<AdminResponse> update(
             @AuthenticationPrincipal String adminId,

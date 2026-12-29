@@ -61,7 +61,7 @@
 
 | 階段 | 內容 | 狀態 |
 |---|---|---|
-| A | 管理員登入與權限、管理員帳號管理、審計日誌 | 進行中 |
+| A | 管理員登入與權限、管理員帳號管理、審計日誌 | ✅ 完成 |
 | B | 儀表板、期數監控（唯讀） | |
 | C | 玩家管理（搜尋、詳情、停用 + 踢下線、手動調整積分）、注單查詢 | |
 | D | 遊戲設定（從資料庫讀、下一期生效）、公告 / 維護模式 | |
@@ -128,6 +128,42 @@
 - 後端權限：`@EnableMethodSecurity` + `@PreAuthorize("hasRole('SUPER_ADMIN')")`；角色有上下級（`SUPER_ADMIN > OPERATOR > VIEWER`），之後寫 `hasRole('OPERATOR')` 也會放行 `SUPER_ADMIN`
 - 自己改密碼（要輸入舊密碼）還沒做，之後需要再加 `/api/admin/auth/password`
 
+## A4 審計日誌（已完成）
+
+| 方法 | 路徑 | Query（都可以不帶） | 成功的 `data` |
+|---|---|---|---|
+| GET | `/api/admin/audit-logs` | `action`、`actorId`、`success`、`from`（含）、`to`（不含）、`page`、`size` | `PageResult<AuditLogResponse>`，由新到舊 |
+
+只有 `SUPER_ADMIN`；`action` 不是已知的值、`from` / `to` 不是 ISO 時間 → `40001`（`rule = typeMismatch`）。
+
+```ts
+// AuditLogResponse
+{
+  id: string
+  at: string                    // UTC ISO
+  action: 'ADMIN_LOGIN' | 'ADMIN_CREATE' | 'ADMIN_UPDATE'
+  success: boolean
+  errorCode: number | null      // 失敗時的錯誤碼
+  actorId: string | null        // 登入失敗時是 null
+  actorUsername: string | null  // 當時的帳號快照；登入失敗時是輸入的帳號
+  targetId: string | null       // 被操作的管理員 id
+  detail: Record<string, unknown> | null
+  ip: string | null
+  userAgent: string | null      // 最多 200 字
+}
+```
+
+| 動作 | 什麼時候記 | `detail` |
+|---|---|---|
+| `ADMIN_LOGIN` | 登入，成功、失敗都記（失敗的 `errorCode` 是 `40101` / `40103`） | 無 |
+| `ADMIN_CREATE` | 建立管理員 | `{ username, displayName, role }` |
+| `ADMIN_UPDATE` | 修改管理員 | 要求修改的欄位：`displayName`、`role`、`enabled`；重設密碼只記 `passwordReset: true` |
+
+- 寫入、權限檢查失敗（`40300`）、業務錯誤都會記成 `success: false`；**欄位驗證失敗（`40001`）不記**，那種請求在進到方法前就被擋下，什麼都沒做
+- 紀錄**只新增**：後端沒有任何修改、刪除的 API 或程式路徑（`AuditLogService` 只用 `MongoTemplate` 的 insert / find）
+- 後端寫法：在 Controller 方法加 `@Audited(action = …, target = "SpEL", detail = "SpEL")`，`AuditAspect`（`@Aspect` + `@Around`）在呼叫後寫紀錄；SpEL 可以用方法參數（`#id`、`#req`）和回應的 `#data`。之後的後台寫入 API（階段 C、D）照樣加註解就好，要記錄的動作加進 `AuditAction`
+- 上線時 IP 靠 `server.forward-headers-strategy=native`（cloud profile）從 Render proxy 的 `X-Forwarded-For` 取得
+
 ## 儀表板與期數監控
 
 儀表板：投注額（`BET` 流水）、派彩（`PAYOUT`）、系統盈虧、回收率、發出的註冊 / 簽到積分、新註冊、下注人數、注單數 / 注數 / 各玩法佔比、目前彩池、每天的趨勢。
@@ -141,6 +177,6 @@
 | A1 ✅ | `Admin` model、Repository、啟動時建立第一個管理員 | `ApplicationRunner`、設定類別 |
 | A2 ✅ | 管理員登入、JWT、Redis session、cookie、第二條 filter chain | 多條 `SecurityFilterChain`、`securityMatcher`、`@Order` |
 | A3 ✅ | 角色權限 + 管理員帳號管理 API | `@EnableMethodSecurity`、`@PreAuthorize` |
-| A4 | 審計日誌 | 自訂註解 + AOP 切面 |
+| A4 ✅ | 審計日誌 | 自訂註解 + AOP 切面 |
 | B1 | 儀表板 | 依日期分組的聚合、跨模組組合 |
 | B2 | 期數監控 | 多條件分頁查詢 |

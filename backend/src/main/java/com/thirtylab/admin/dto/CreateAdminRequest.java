@@ -6,7 +6,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 public record CreateAdminRequest(
         @Schema(description = "帳號，4–20 個英數字或底線，不分大小寫（存成小寫）", example = "ops_01")
@@ -32,5 +34,14 @@ public record CreateAdminRequest(
         if (displayName != null) {
             displayName = displayName.strip();
         }
+    }
+
+    /** 審計日誌的內容（不含密碼） */
+    public Map<String, Object> auditDetail() {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("username", username);
+        detail.put("displayName", displayName);
+        detail.put("role", role == null ? null : role.name());
+        return detail;
     }
 }
