@@ -393,5 +393,11 @@
     "trademarkTitle": "Trademarks",
     "trademark": "“Mark Six” and “六合彩” are trademarks of the Hong Kong Jockey Club. They’re mentioned here only to describe where the rules come from; this site is not affiliated with, authorised or endorsed by the Club.",
     "back": "Back to home"
+  },
+  "Danmaku": {
+    "on": "Live feed: on",
+    "off": "Live feed: off",
+    "bet": "{nickname} bet {lines, plural, one {# line} other {# lines}} ({amount, number} pts)",
+    "win": "🎉 {nickname} won the {tier}: {amount, number} pts"
   }
 }

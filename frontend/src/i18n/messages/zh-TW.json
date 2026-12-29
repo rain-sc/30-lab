@@ -393,5 +393,11 @@
     "trademarkTitle": "商標",
     "trademark": "「六合彩」「Mark Six」為香港賽馬會的商標，本站只用來說明玩法的來源，與其沒有任何關係，也未獲其授權或認可。",
     "back": "回到首頁"
+  },
+  "Danmaku": {
+    "on": "彈幕 開",
+    "off": "彈幕 關",
+    "bet": "{nickname} 下注 {lines} 注（{amount, number} 積分）",
+    "win": "🎉 {nickname} 中了{tier}，獎金 {amount, number}"
   }
 }

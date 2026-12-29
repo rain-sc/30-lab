@@ -7,6 +7,7 @@ import { NumberPad } from "@/features/betting/NumberPad";
 import { PendingTickets } from "@/features/betting/PendingTickets";
 import { PlacedBets } from "@/features/betting/PlacedBets";
 import { CountdownDigits, DrawProgress } from "@/features/draw/Countdown";
+import { Danmaku } from "@/features/draw/Danmaku";
 import { DrawFeedError } from "@/features/draw/DrawFeedError";
 import { DrawStatus } from "@/features/draw/DrawStatus";
 import { HotCold, useHotCold } from "@/features/draw/HotCold";
@@ -57,7 +58,14 @@ export function Lobby() {
             "xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1.15fr)] xl:[grid-template-areas:'count_stage_pad'_'pool_stage_pad'_'recent_pending_placed'_'hot_hot_hot']",
           )}
         >
-          <MobileDrawCard next={next} stage={isDesktop === false} className={cn("[grid-area:mobile] md:hidden", FADE_UP)} />
+          <div className={cn("flex flex-col gap-2 [grid-area:mobile] md:hidden", FADE_UP)}>
+            <MobileDrawCard next={next} stage={isDesktop === false} />
+            {isDesktop === false && (
+              <div className="relative h-7 overflow-hidden rounded-full border border-line bg-panel">
+                <Danmaku lanes={1} className="inset-y-0" toggleClassName="top-0.5 right-1" />
+              </div>
+            )}
+          </div>
 
           <CountdownCard next={next} className={cn("hidden [grid-area:count] md:flex", FADE_UP, "[animation-delay:60ms]")} />
           <JackpotCard className={cn("hidden [grid-area:pool] md:flex", FADE_UP, "[animation-delay:120ms]")} />
@@ -66,13 +74,15 @@ export function Lobby() {
             aria-label={t("stage")}
             className={cn(
               CARD,
-              "hidden min-h-110 flex-col overflow-hidden bg-[radial-gradient(70%_60%_at_50%_55%,var(--color-stage-glow)_0%,var(--color-sunken)_75%)] [grid-area:stage] md:flex",
+              "relative hidden min-h-110 flex-col overflow-hidden bg-[radial-gradient(70%_60%_at_50%_55%,var(--color-stage-glow)_0%,var(--color-sunken)_75%)] [grid-area:stage] md:flex",
               FADE_UP,
               "[animation-delay:120ms]",
             )}
           >
             {/* 一頁只掛一個 WebGL：桌面掛在這裡，手機由 MobileStage 放大時才掛 */}
             {isDesktop && <DrawStage className="flex-1" />}
+            {/* 彈幕疊在舞台上半部、上一期號碼列的下面（不擋操作）；左上角是期數狀態、右上角是彈幕開關 */}
+            {isDesktop && <Danmaku lanes={3} className="top-24 h-24" />}
           </section>
 
           <section

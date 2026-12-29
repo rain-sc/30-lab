@@ -18,7 +18,7 @@
 | 客戶端狀態 | Zustand（選號、待下注、登入的使用者、期數資料） | |
 | 表單 | React Hook Form + Zod 4 | |
 | API 類型 | openapi-typescript（`npm run gen:api`，從 `../docs/api/openapi.json` 生成 `src/types/api.d.ts`） | |
-| 即時連線 | @stomp/stompjs 7（`src/lib/ws/client.ts`；「別台裝置登入」通知、期數 / 開獎推播 `/topic/draws`） | |
+| 即時連線 | @stomp/stompjs 7（`src/lib/ws/client.ts`；「別台裝置登入」通知、期數 / 開獎推播 `/topic/draws`、彈幕 `/topic/feed`） | |
 | 動畫 | Motion 14（UI 動畫唯一的動畫庫；`MotionProvider` 設定 `reducedMotion="user"`）；開獎舞台 three.js + matter.js（`features/draw/stage/`） | |
 | 國際化 | next-intl 4（繁體中文 `zh-TW` 預設、英文 `en`） | |
 | 圖表 | — | Recharts（冷熱號碼） |
@@ -83,6 +83,7 @@ src/
 | `fx/RollingNumber` | — | 積分從舊值滾到新值（下注扣款、派彩）；直接改 DOM 文字，不重新渲染 |
 | `wallet/BalanceDelta` | — | 積分旁浮出「+40」「−20」往上飄 |
 | `game/DrawNotices` | — | 開獎結果通知：中獎金色卡片 + 火花 + 獎金累加（頭獎到三獎更大），沒中獎小卡片 |
+| `draw/Danmaku` | — | 彈幕：其他玩家的下注、中獎從右往左飄（Web Animations API，固定速度）。**中獎的要等那期的開獎動畫播完（`revealedAt`）才放**，不然會劇透；開關記在 localStorage（`useSyncExternalStore` 讀），系統開了減少動態效果時預設關閉 |
 | `fx/SpotlightCard` | React Bits Spotlight Card（只保留核心，CSS 變數） | 表單卡片游標聚光燈 |
 | `fx/ClickSpark` | React Bits Click Spark（Canvas 改成 CSS） | 送出按鈕點擊火花 |
 | `Button` primary 的 `before:` 光澤 | Uiverse shine button | 按鈕 hover |
