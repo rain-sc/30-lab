@@ -11,4 +11,10 @@ public enum AuditAction {
     PLAYER_KICK,
     /** 手動調整玩家積分 */
     PLAYER_ADJUST_POINTS,
+    /** 遊戲設定存成新版本 */
+    SETTINGS_UPDATE,
+    MAINTENANCE_UPDATE,
+    ANNOUNCEMENT_CREATE,
+    ANNOUNCEMENT_UPDATE,
+    ANNOUNCEMENT_DELETE,
 }

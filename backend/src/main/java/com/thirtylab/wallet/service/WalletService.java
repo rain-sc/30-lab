@@ -4,7 +4,7 @@ import com.thirtylab.common.BusinessException;
 import com.thirtylab.common.ErrorCode;
 import com.thirtylab.common.PageResult;
 import com.thirtylab.common.Pagination;
-import com.thirtylab.config.WalletProperties;
+import com.thirtylab.settings.service.GameSettingsService;
 import com.thirtylab.wallet.dto.UserRank;
 import com.thirtylab.wallet.dto.WalletResponse;
 import com.thirtylab.wallet.dto.WalletTransactionResponse;
@@ -41,7 +41,7 @@ public class WalletService {
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository transactionRepository;
     private final MongoTemplate mongoTemplate;
-    private final WalletProperties walletProperties;
+    private final GameSettingsService settingsService;
 
     public Wallet getOrOpen(String userId){
         return walletRepository.findByUserId(userId).orElseGet(() -> open(userId));
@@ -132,7 +132,8 @@ public class WalletService {
 
     // 開戶
     private Wallet open(String userId){
-        long bonus = walletProperties.signupBonus();
+        // 獎勵改了立刻生效：用最新的設定版本
+        long bonus = settingsService.current().getBonuses().signupBonus();
         try{
             record(userId,WalletTransactionType.SIGNUP_BONUS, bonus, bonus, userId);
         }catch (DuplicateKeyException e){

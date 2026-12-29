@@ -10,6 +10,8 @@ import com.thirtylab.draw.model.Draw;
 import com.thirtylab.draw.model.DrawStatus;
 import com.thirtylab.draw.model.PrizeSummary;
 import com.thirtylab.draw.repository.DrawRepository;
+import com.thirtylab.settings.model.GameSettings;
+import com.thirtylab.settings.service.GameSettingsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
@@ -35,9 +37,24 @@ public class DrawService {
     private final MongoTemplate mongoTemplate;
     private final DrawSchedule drawSchedule;
     private final NumberGenerator numberGenerator;
+    private final GameSettingsService settingsService;
 
     public record TickResult(Draw opened, List<Draw> closed, List<Draw> drawn) {
     }
+
+    /** 這一期用的遊戲設定（開放下注時記下的版本） */
+    public GameSettings settingsFor(Draw draw) {
+        return settingsService.version(draw.getSettingsVersion());
+    }
+
+    /**
+     * 這一期用的遊戲設定。期數的資料還沒建好（每秒對帳一次，剛跨到新的一期時可能晚一點點）就用最新的版本，
+     * 跟等一下建出來的那一期記的版本一樣。
+     */
+    public GameSettings settingsFor(String drawNo) {
+        return drawRepository.findByDrawNo(drawNo).map(this::settingsFor).orElseGet(settingsService::current);
+    }
+
 
     public TickResult tick(Instant now) {
         Draw opened = openCurrent(now);
@@ -65,6 +82,8 @@ public class DrawService {
         draw.setOpenAt(slot.openAt());
         draw.setCloseAt(slot.closeAt());
         draw.setDrawAt(slot.drawAt());
+        // 「下一期生效」：後台改的獎金、下注上限，從這之後新開的期才會用
+        draw.setSettingsVersion(settingsService.current().getVersion());
         try {
             return drawRepository.save(draw);
         } catch (DuplicateKeyException e) {

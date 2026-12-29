@@ -10,7 +10,8 @@ import com.thirtylab.common.BusinessException;
 import com.thirtylab.common.ErrorCode;
 import com.thirtylab.common.PageResult;
 import com.thirtylab.common.Pagination;
-import com.thirtylab.config.BettingProperties;
+import com.thirtylab.settings.model.BettingLimits;
+import com.thirtylab.system.service.MaintenanceService;
 import com.thirtylab.config.GameProperties;
 import com.thirtylab.draw.service.DrawService;
 import com.thirtylab.wallet.model.WalletTransactionType;
@@ -46,7 +47,7 @@ public class BettingService {
     private final DrawService drawService;
     private final WalletService walletService;
     private final TransactionTemplate transactionTemplate;
-    private final BettingProperties bettingProperties;
+    private final MaintenanceService maintenanceService;
     private final GameProperties gameProperties;
     private final MongoTemplate mongoTemplate;
 
@@ -69,26 +70,31 @@ public class BettingService {
             return withBalance(existing.get(), userId);
         }
 
+        // 維護中不接受新的注單（上面那種「已經下過的單重送」仍然回原本的結果）
+        maintenanceService.requireBettingOpen();
+        // 下注上限照「這一期」開放時的設定版本：後台改了上限，下一期才生效
+        BettingLimits limits = drawService.settingsFor(req.drawNo()).getBetting();
+
         Ticket ticket = new Ticket();
         ticket.setUserId(userId);
         ticket.setDrawNo(req.drawNo());
         ticket.setBetType(req.type());
         switch (req.type()) {
             case SINGLE -> {
-                if (req.lines().size() > bettingProperties.maxLines()) {
+                if (req.lines().size() > limits.maxLines()) {
                     throw new BusinessException(ErrorCode.TOO_MANY_LINES);
                 }
                 ticket.setLines(req.lines().stream().map(line -> line.stream().sorted().toList()).toList());
             }
             case MULTIPLE -> {
-                if (req.numbers().size() > bettingProperties.maxMultipleNumbers()) {
+                if (req.numbers().size() > limits.maxMultipleNumbers()) {
                     throw new BusinessException(ErrorCode.TOO_MANY_NUMBERS);
                 }
                 ticket.setNumbers(req.numbers().stream().sorted().toList());
                 ticket.setLines(LineExpander.multiple(req.numbers()));
             }
             case BANKER -> {
-                if (LineExpander.bankerLineCount(req.bankers().size(), req.legs().size()) > bettingProperties.maxBankerLines()) {
+                if (LineExpander.bankerLineCount(req.bankers().size(), req.legs().size()) > limits.maxBankerLines()) {
                     throw new BusinessException(ErrorCode.TOO_MANY_LINES);
                 }
                 ticket.setBankers(req.bankers().stream().sorted().toList());

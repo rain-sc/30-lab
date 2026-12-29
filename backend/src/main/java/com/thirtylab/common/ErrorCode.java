@@ -33,6 +33,11 @@ public enum ErrorCode {
     // 下注
     TOO_MANY_LINES(40002, "注數超過上限"),
     TOO_MANY_NUMBERS(40003, "複式號碼超過上限"),
+
+    // 遊戲設定、系統
+    SETTINGS_INVALID(40004, "設定不合理"),
+    MAINTENANCE(50301, "系統維護中，暫停下注"),
+
     BETTING_CLOSED(40903, "這一期已截止下注");
 
 

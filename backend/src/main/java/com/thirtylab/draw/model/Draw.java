@@ -49,6 +49,9 @@ public class Draw {
 
     private Instant settledAt;
 
+    /** 開放下注那一刻的遊戲設定版本：這一期的下注上限、結算獎金都照這個版本。這個欄位加上去之前的期數是 null（= version 1） */
+    private Integer settingsVersion;
+
     @CreatedDate
     private Instant createdAt;
 

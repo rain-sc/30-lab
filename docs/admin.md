@@ -64,7 +64,7 @@
 | A | 管理員登入與權限、管理員帳號管理、審計日誌 | ✅ 完成 |
 | B | 儀表板、期數監控（唯讀） | ✅ 完成 |
 | C | 玩家管理（搜尋、詳情、停用 + 踢下線、手動調整積分）、注單查詢 | ✅ 完成 |
-| D | 遊戲設定（從資料庫讀、下一期生效）、公告 / 維護模式 | |
+| D | 遊戲設定（從資料庫讀、下一期生效）、公告 / 維護模式 | ✅ 完成 |
 | E | 報表、CSV 匯出 | |
 
 ## 階段 A + B 的 API（規劃）
@@ -246,6 +246,70 @@
 - **審計動作**：`PLAYER_UPDATE`（`detail: { disabled }`）、`PLAYER_KICK`（`{ kicked }`）、`PLAYER_ADJUST_POINTS`（`{ amount, reason }`）
 - 新索引：`tickets` 的 `status_createdAt`、`createdAt`（不帶玩家 / 期數查詢時用）
 
+## 階段 D 遊戲設定、維護模式、公告（已完成）
+
+### 遊戲設定（有版本、下一期生效）
+
+| 方法 | 路徑 | 角色 | Body | 成功的 `data` | 錯誤 |
+|---|---|---|---|---|---|
+| GET | `/api/admin/settings` | 任何 | | `{ latest, currentDraw: { drawNo, settingsVersion }, structural }` | |
+| GET | `/api/admin/settings/history` | 任何 | `page`、`size` | `PageResult<GameSettingsResponse>`，版本由新到舊 | |
+| PUT | `/api/admin/settings` | `SUPER_ADMIN` | `{ prizes, betting, bonuses }`（三組都要帶） | `GameSettingsResponse`（新的版本） | `40001`（`field` 像 `prizes.second`）、`40004` 欄位之間不合理 |
+
+```ts
+// GameSettingsResponse
+{
+  version: number, createdAt: string, createdBy: string | null,   // 建立的管理員帳號；version 1 是 null（從設定檔建的）
+  prizes:  { jackpotFloor, jackpotRatePercent, second, third, fourth, fifth, sixth, seventh },
+  betting: { maxLines, maxMultipleNumbers, maxBankerLines },
+  bonuses: { signupBonus, dailyBonus }
+}
+// structural（唯讀，只能改 application.properties）
+{ maxNumber, pointsPerBet, drawIntervalSeconds, bettingCutoffSeconds }
+```
+
+- **可以改的**：獎金（頭獎保底、彩池比例、二～七獎）、下注上限（單式注數、複式號碼數、膽拖注數）、獎勵（註冊、簽到）。**不能改的**：球數、每注積分、開獎間隔、截止秒數（期數編號、統計、號碼範圍都依賴它們）
+- **存成新版本、不覆蓋**：`game_settings` 集合，`version` 每次 +1，舊版本留著。第一次啟動時從 `app.prize.*` / `app.betting.*` / `app.wallet.*` 建 version 1
+- **下一期生效**：每一期開放時記下當時的最新版本（`Draw.settingsVersion`），**這一期的下注上限、結算獎金、彩池都照那個版本**；所以改了獎金，已經開放、還沒結算的期不受影響。`currentDraw.settingsVersion` 跟 `latest.version` 不同時，表示新設定等下一期才生效。這個功能上線前的期數沒有 `settingsVersion`，當成 version 1
+- **獎勵立刻生效**：下一個註冊、下一次簽到就用新的
+- **欄位之間的規則**（`40004`，`msg` 說明是哪一條）：二～七獎由高到低、頭獎保底比二獎高、七獎比一注的成本高（中了不虧）、複式號碼數少於球數
+- **遊戲端**：`GET /api/game/rules` 回的是**目前這一期**的獎金和上限 + **最新**的獎勵，所以玩家看到的規則一定是現在下注適用的
+
+### 維護模式
+
+| 方法 | 路徑 | 角色 | Body | 成功的 `data` |
+|---|---|---|---|---|
+| GET | `/api/system/status` | 不用登入 | | `{ enabled, messageZh, messageEn, updatedAt }` |
+| GET | `/api/admin/maintenance` | `OPERATOR` | | 同上 |
+| PUT | `/api/admin/maintenance` | `OPERATOR` | `{ enabled, messageZh?, messageEn? }`（說明最多 200 字） | 同上 |
+
+- 維護中**只停止下注**：`POST /api/tickets` 回 `50301`；同一個 `idempotencyKey` 的重送仍然回原本的注單。開獎、結算、派彩、登入、看紀錄都照常
+- 開關或說明改了會推 `/topic/system` 的 `{ type: "MAINTENANCE" }`；後端的狀態快取 3 秒
+
+### 公告
+
+| 方法 | 路徑 | 角色 | Body | 成功的 `data` | 錯誤 |
+|---|---|---|---|---|---|
+| GET | `/api/announcements` | 不用登入 | | `AnnouncementResponse[]`，現在該顯示的（最多 20 則），置頂的在前、再依開始時間新的在前 | |
+| GET | `/api/admin/announcements` | `OPERATOR` | `page`、`size` | `PageResult<AnnouncementResponse>`，全部，依建立時間由新到舊 | |
+| POST | `/api/admin/announcements` | `OPERATOR` | `AnnouncementRequest` | `AnnouncementResponse` | `40001`、`40000`（結束不晚於開始） |
+| PUT | `/api/admin/announcements/{id}` | `OPERATOR` | `AnnouncementRequest`（整筆取代） | `AnnouncementResponse` | 同上、`40400` |
+| DELETE | `/api/admin/announcements/{id}` | `OPERATOR` | | `null` | `40400` |
+
+```ts
+// AnnouncementRequest
+{ titleZh /* 1–60 */, titleEn? /* ≤60 */, contentZh /* 1–1000，純文字，換行是 \n */, contentEn? /* ≤1000 */,
+  startAt? /* 不帶 = 現在 */, endAt? /* 不帶 = 沒有結束 */, pinned? /* 不帶 = false */ }
+// AnnouncementResponse：上面的欄位 + id、createdAt、updatedAt；英文沒填是 null（遊戲端就顯示中文）
+```
+
+- 有新增 / 修改 / 刪除會推 `/topic/system` 的 `{ type: "ANNOUNCEMENTS" }`
+- 公告可以刪除（不是金流資料）；刪除也有審計
+
+### 審計動作
+
+`SETTINGS_UPDATE`（`target` 是新的版本號，`detail` 是整份設定）、`MAINTENANCE_UPDATE`（`{ enabled, messageZh }`）、`ANNOUNCEMENT_CREATE` / `UPDATE`（`{ titleZh, startAt, endAt, pinned }`）、`ANNOUNCEMENT_DELETE`
+
 ## 後端步驟
 
 | 步驟 | 內容 | 新學的東西 |
@@ -258,3 +322,5 @@
 | B2 ✅ | 期數監控 | 多條件分頁查詢 |
 | C1 ✅ | 玩家管理：搜尋、停用、踢下線、調整積分 | 正規表示式跳脫、交易 + 唯一索引做冪等 |
 | C2 ✅ | 注單查詢 | 列表 / 詳情分開回傳，避免一次回太多資料 |
+| D1 ✅ | 遊戲設定：版本、下一期生效 | 設定快照（每期記版本）、只新增的版本表、記憶體快取 |
+| D2 ✅ | 維護模式、公告 | WebSocket 推播、時間區間查詢 |

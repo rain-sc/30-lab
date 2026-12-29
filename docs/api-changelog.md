@@ -16,6 +16,18 @@
 
 ---
 
+## 2026-12-29（後端階段 D：遊戲設定、維護模式、公告）
+- 【新增】後台 `/api/admin/settings`（看：任何角色；改：`SUPER_ADMIN`）、`/api/admin/maintenance`、`/api/admin/announcements/**`（`OPERATOR`），細節見 [docs/admin.md](admin.md)「階段 D」；已匯出 `openapi.json`
+- 【新增】公開（不用登入）：`GET /api/system/status`（維護模式）、`GET /api/announcements`（現在該顯示的公告）
+- 【修改】`GET /api/game/rules` 的獎金、下注上限、獎勵**不再是固定的**：後台改了獎金 / 上限，下一期開放時這裡才變；獎勵立刻變。前端本來就是讀這支 API，不用改，但**不要把規則快取太久**（換期時重新抓一次就好）
+- 新的錯誤碼：`50301` 系統維護中，暫停下注（`POST /api/tickets`）、`40004` 設定不合理（後台）
+- 新的 WebSocket topic `/topic/system`：`{ type: "MAINTENANCE" }`（重新抓 `/api/system/status`）、`{ type: "ANNOUNCEMENTS" }`（重新抓 `/api/announcements`）
+- 【待前端】（遊戲端）
+  1. **維護橫幅**：啟動時打 `GET /api/system/status`，訂閱 `/topic/system`；`enabled` 時在畫面上方顯示橫幅（`messageZh` / `messageEn`，空的就顯示預設文字「系統維護中，暫停下注」/ "Under maintenance. Betting is paused."），並把下注按鈕停用。開獎、紀錄照常
+  2. **`ApiErrors` 加 `50301`**：「系統維護中，暫停下注」/ "Under maintenance. Betting is paused."（橫幅還沒更新就送出下注時會收到）
+  3. **公告**：打 `GET /api/announcements`（收到 `ANNOUNCEMENTS` 時重新抓），依語系顯示 `titleZh` / `titleEn`、`contentZh` / `contentEn`（英文是 `null` 就顯示中文）；內容是純文字，換行是 `\n`，**不要用 `v-html` / `dangerouslySetInnerHTML`**。`pinned` 的放最前面（後端已排好）
+- 【已完成】（後台前端，同一天）遊戲設定頁（目前版本、這一期用的版本、修改、歷史）、系統頁（維護模式開關、公告的新增 / 修改 / 刪除）
+
 ## 2026-12-29（後端階段 C：玩家管理、注單查詢）
 - 【新增】後台 `/api/admin/players/**`（搜尋、詳情、停用、踢下線、調整積分、流水）、`/api/admin/tickets/**`（查詢、詳情），都要 `OPERATOR` 以上，細節見 [docs/admin.md](admin.md)「階段 C」；已匯出 `openapi.json`
 - 【修改】`DashboardSummaryResponse` 多了 `adjustment`（手動調整的淨額）

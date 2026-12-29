@@ -7,7 +7,7 @@ import java.util.List;
 
 import com.thirtylab.betting.model.LineResult;
 import com.thirtylab.betting.model.PrizeTier;
-import com.thirtylab.config.PrizeProperties;
+import com.thirtylab.settings.model.PrizeTable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -18,7 +18,7 @@ class PrizeCalculatorTest {
     private static final int SPECIAL = 7;
 
     private final PrizeCalculator calculator = new PrizeCalculator(
-            new PrizeProperties(1_000_000, 20, 500_000, 50_000, 9_600, 640, 320, 40));
+            new PrizeTable(1_000_000, 20, 500_000, 50_000, 9_600, 640, 320, 40));
 
     @ParameterizedTest
     @CsvSource({

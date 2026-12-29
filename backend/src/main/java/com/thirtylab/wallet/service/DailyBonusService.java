@@ -2,7 +2,7 @@ package com.thirtylab.wallet.service;
 
 import com.thirtylab.common.BusinessException;
 import com.thirtylab.common.ErrorCode;
-import com.thirtylab.config.WalletProperties;
+import com.thirtylab.settings.service.GameSettingsService;
 import com.thirtylab.wallet.dto.ClaimDailyBonusResponse;
 import com.thirtylab.wallet.dto.DailyBonusResponse;
 import com.thirtylab.wallet.model.WalletTransactionType;
@@ -24,12 +24,12 @@ public class DailyBonusService {
 
     private final WalletService walletService;
     private final WalletTransactionRepository transactionRepository;
-    private final WalletProperties walletProperties;
+    private final GameSettingsService settingsService;
 
     public DailyBonusResponse status(String userId, Instant now){
         LocalDate today = today(now);
         boolean claimed = transactionRepository.existsByTypeAndRefId(WalletTransactionType.DAILY_BONUS, refId(userId,today));
-        return new DailyBonusResponse(claimed, walletProperties.dailyBonus(),nextResetAt(today));
+        return new DailyBonusResponse(claimed, settingsService.current().getBonuses().dailyBonus(),nextResetAt(today));
     }
 
     public ClaimDailyBonusResponse claim(String userId, Instant now){
@@ -54,7 +54,7 @@ public class DailyBonusService {
         }
         walletService.getOrOpen(userId);
 
-        long amount = walletProperties.dailyBonus();
+        long amount = settingsService.current().getBonuses().dailyBonus();
         try {
             long balance = walletService.credit(userId, amount, WalletTransactionType.DAILY_BONUS,refId);
             return new ClaimDailyBonusResponse(amount, balance,nextResetAt(today));

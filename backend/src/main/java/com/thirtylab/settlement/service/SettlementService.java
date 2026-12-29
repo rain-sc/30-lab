@@ -27,7 +27,6 @@ public class SettlementService {
     private final DrawService drawService;
     private final BettingService bettingService;
     private final WalletService walletService;
-    private final PrizeCalculator prizeCalculator;
 
     public Optional<Draw> settleNext(Instant now){
         return drawService.nextToSettle().map(draw -> settle(draw,now));
@@ -36,19 +35,22 @@ public class SettlementService {
     public JackpotResponse currentJackpot(Instant now){
         DrawSlot slot = drawService.slotAt(now);
         long turnover = turnover(bettingService.ticketsOfDraw(slot.drawNo()));
+        PrizeCalculator prizeCalculator = calculatorFor(slot.drawNo());
         long amount = prizeCalculator.jackpotPool(drawService.previousRollover(slot.drawAt()),turnover);
         return new JackpotResponse(slot.drawNo(),amount);
     }
 
     private Draw settle(Draw draw, Instant now){
         List<Ticket> tickets = bettingService.ticketsOfDraw(draw.getDrawNo());
+        // 照這一期開放時的設定版本算獎金：後台改了獎金，只影響之後新開的期
+        PrizeCalculator prizeCalculator = new PrizeCalculator(drawService.settingsFor(draw).getPrizes());
 
         long turnover = turnover(tickets);
         long pool = prizeCalculator.jackpotPool(drawService.previousRollover(draw.getDrawAt()), turnover);
 
         int jackpotLines = (int) tickets.stream()
                 .flatMap(ticket -> ticket.getLines().stream())
-                .filter(line -> isJackpot(line, draw))
+                .filter(line -> isJackpot(prizeCalculator, line, draw))
                 .count();
         long share = jackpotLines == 0 ? 0 : pool / jackpotLines;
         long rollover = jackpotLines == 0 ? pool : pool % jackpotLines;
@@ -72,7 +74,7 @@ public class SettlementService {
             }
             bettingService.markPaid(ticket.getId(), now);
         }
-        PrizeSummary prizeSummary = summarize(draw, tickets, share);
+        PrizeSummary prizeSummary = summarize(prizeCalculator, draw, tickets, share);
         return drawService.markSettled(draw.getDrawNo(), pool, jackpotLines, rollover, prizeSummary, now);
     }
 
@@ -82,7 +84,8 @@ public class SettlementService {
         for(Draw draw : drawService.settledWithoutPrizeSummary()){
             int jackpotLines = draw.getJackpotWinners() == null ? 0 : draw.getJackpotWinners();
             long share = jackpotLines == 0 ? 0 : draw.getPoolAmount() / jackpotLines;
-            PrizeSummary prizeSummary = summarize(draw, bettingService.ticketsOfDraw(draw.getDrawNo()), share);
+            PrizeSummary prizeSummary = summarize(new PrizeCalculator(drawService.settingsFor(draw).getPrizes()), draw,
+                    bettingService.ticketsOfDraw(draw.getDrawNo()), share);
             if(drawService.savePrizeSummary(draw.getDrawNo(), prizeSummary)){
                 filled++;
             }
@@ -91,7 +94,7 @@ public class SettlementService {
     }
 
     // 這期每個獎級中了幾注、每注多少、幾個人中獎、總派彩
-    private PrizeSummary summarize(Draw draw, List<Ticket> tickets, long jackpotShare){
+    private PrizeSummary summarize(PrizeCalculator prizeCalculator, Draw draw, List<Ticket> tickets, long jackpotShare){
         Map<PrizeTier, Integer> lines = new EnumMap<>(PrizeTier.class);
         Set<String> winners = new HashSet<>();
         long totalPayout = 0;
@@ -112,11 +115,15 @@ public class SettlementService {
         return new PrizeSummary(winners.size(), totalPayout, tiers);
     }
 
+    private PrizeCalculator calculatorFor(String drawNo) {
+        return new PrizeCalculator(drawService.settingsFor(drawNo).getPrizes());
+    }
+
     private static long turnover(List<Ticket> tickets){
         return tickets.stream().mapToLong(Ticket::getCost).sum();
     }
 
-    private boolean isJackpot(List<Integer> line, Draw draw){
+    private static boolean isJackpot(PrizeCalculator prizeCalculator, List<Integer> line, Draw draw){
         return prizeCalculator.judge(line, draw.getNumbers(),draw.getSpecialNumber(), 0).tier() == PrizeTier.FIRST;
     }
 }
