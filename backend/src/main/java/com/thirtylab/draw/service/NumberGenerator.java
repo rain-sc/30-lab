@@ -58,9 +58,17 @@ public class NumberGenerator {
                     hits[n - 1]++;
                 }
             }
+            // 權重一樣的號碼機率一定一樣：同一個權重的取平均，消掉模擬的隨機誤差（不然 14.3%、14.5% 會讓人以為不一樣）
+            Map<Integer, long[]> byWeight = new java.util.HashMap<>();   // 權重 → { 命中次數總和, 號碼數 }
+            for (int i = 0; i < maxNumber; i++) {
+                long[] acc = byWeight.computeIfAbsent(w.get(i), k -> new long[2]);
+                acc[0] += hits[i];
+                acc[1]++;
+            }
             List<Double> chances = new ArrayList<>(maxNumber);
-            for (long h : hits) {
-                chances.add(Math.round(h * 10000.0 / SIMULATIONS) / 10000.0);
+            for (int i = 0; i < maxNumber; i++) {
+                long[] acc = byWeight.get(w.get(i));
+                chances.add(Math.round(acc[0] * 10000.0 / acc[1] / SIMULATIONS) / 10000.0);
             }
             return List.copyOf(chances);
         });

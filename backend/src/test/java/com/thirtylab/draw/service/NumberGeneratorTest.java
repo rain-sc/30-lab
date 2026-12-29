@@ -50,6 +50,8 @@ class NumberGeneratorTest {
         java.util.List<Double> chances = generator.mainChances(weights);
         assertThat(chances.get(0)).isGreaterThan(0.6);
         assertThat(chances.get(1)).isLessThan(0.2);
+        // 權重一樣的號碼（2～30 號都是 10）顯示的機率完全一樣，不會有模擬的誤差
+        assertThat(chances.subList(1, MAX_NUMBER)).containsOnly(chances.get(1));
         assertThat(chances.stream().mapToDouble(Double::doubleValue).sum()).isCloseTo(6.0, org.assertj.core.data.Offset.offset(0.01));
         assertThat(generator.mainChances(weights)).isSameAs(chances);   // 同一組權重只算一次
     }

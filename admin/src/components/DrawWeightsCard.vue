@@ -31,6 +31,8 @@ watch(savedWeights, () => (editing.value = false));
 const positive = computed(() => form.value.filter((w) => w > 0).length);
 const valid = computed(() => form.value.length === maxNumber.value && positive.value >= 7);
 
+const uniformChance = computed(() => 6 / maxNumber.value);
+
 /**
  * 每個號碼開成正碼的機率（估算）：跟後端一樣依權重不放回地抽 7 個、前 6 個是正碼，模擬 2 萬次。
  * 只是給管理員預覽；存檔後遊戲端顯示的是後端模擬 20 萬次的值，會差一點點。
@@ -52,7 +54,14 @@ function estimate(weights: number[]): number[] {
       w[i] = 0;
     }
   }
-  return hits.map((h) => h / SIMULATIONS);
+  // 權重一樣的號碼機率一定一樣：同一個權重的取平均，消掉模擬的隨機誤差
+  const sum = new Map<number, number>();
+  const count = new Map<number, number>();
+  weights.forEach((w, i) => {
+    sum.set(w, (sum.get(w) ?? 0) + hits[i]);
+    count.set(w, (count.get(w) ?? 0) + 1);
+  });
+  return weights.map((w) => sum.get(w)! / count.get(w)! / SIMULATIONS);
 }
 
 const shownWeights = computed(() => (editing.value ? form.value : savedWeights.value) ?? Array(maxNumber.value).fill(DEFAULT_WEIGHT));
@@ -64,12 +73,13 @@ watch(
     clearTimeout(timer);
     // 輸入時不要每打一個字就算一次
     timer = setTimeout(() => {
-      chances.value = w.filter((x) => x > 0).length >= 7 ? estimate(w) : [];
+      // 全部一樣 = 等機率，直接是 6 / 球數（不用模擬）
+      if (new Set(w).size === 1) chances.value = w.map(() => uniformChance.value);
+      else chances.value = w.filter((x) => x > 0).length >= 7 ? estimate(w) : [];
     }, 250);
   },
   { deep: true, immediate: true },
 );
-const uniformChance = computed(() => 6 / maxNumber.value);
 const pct = (v: number | undefined) => (v == null ? "—" : `${(v * 100).toFixed(1)}%`);
 
 async function save(weights: number[] | null) {
