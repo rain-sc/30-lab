@@ -27,13 +27,13 @@
 
 ```
 src/
-├── api/          http.ts（axios、ApiError、40100/40102 → onSessionLost）、auth.ts（登入）、admins.ts（管理員帳號）
+├── api/          http.ts（axios、ApiError、40100/40102 → onSessionLost）、auth.ts（登入）、admins.ts（管理員帳號）、auditLogs.ts（審計日誌）
 ├── composables/  useFieldErrors.ts（表單錯誤：40001 對到欄位，其他顯示在表單上方）
 ├── stores/       index.ts（共用的 pinia 實例）、auth.ts（登入的管理員、hasRole、ensureLoaded）
 ├── router/       路由、守衛（未登入 → /login?redirect=…；meta.role 擋角色）、onSessionLost 的處理
 ├── i18n/         index.ts（setLocale、apiErrorText、violationText）、locales/zh-TW.ts、en.ts（en 的型別 = zh-TW，key 少了會報錯）
 ├── layouts/      AdminLayout.vue（側邊選單 + 頂欄）
-├── views/        LoginView、DashboardView（階段 B 前是佔位）、AdminsView（SUPER_ADMIN）、ForbiddenView、NotFoundView
+├── views/        LoginView、DashboardView（階段 B 前是佔位）、AdminsView、AuditLogsView（SUPER_ADMIN）、ForbiddenView、NotFoundView
 ├── components/   LocaleSwitch.vue
 ├── utils/        datetime.ts（UTC ISO → 本地時間）
 └── types/api.d.ts  npm run gen:api 產生，不要手改

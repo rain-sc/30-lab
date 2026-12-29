@@ -364,6 +364,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 審計日誌，由新到舊；條件都可以不帶 */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1332,6 +1349,67 @@ export interface components {
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["CurrentDrawResponse"];
         };
+        AuditLogResponse: {
+            id: string;
+            /**
+             * Format: date-time
+             * @description 發生時間（UTC）
+             */
+            at: string;
+            /**
+             * @description 動作代碼（翻譯在前端）
+             * @enum {string}
+             */
+            action: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE";
+            /** @description 是否成功 */
+            success: boolean;
+            /**
+             * Format: int32
+             * @description 失敗時的錯誤碼
+             */
+            errorCode?: number | null;
+            /** @description 操作者 id；登入失敗時是 null */
+            actorId?: string | null;
+            /** @description 操作者帳號（當時的快照）；登入失敗時是輸入的帳號 */
+            actorUsername?: string | null;
+            /** @description 被操作的對象 id */
+            targetId?: string | null;
+            /** @description 操作內容（依動作不同；不含密碼） */
+            detail?: {
+                [key: string]: unknown;
+            } | null;
+            ip?: string | null;
+            userAgent?: string | null;
+        };
+        PageResultAuditLogResponse: {
+            list: components["schemas"]["AuditLogResponse"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultAuditLogResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultAuditLogResponse"];
+        };
         PageResultAdminResponse: {
             list: components["schemas"]["AdminResponse"][];
             /**
@@ -1890,6 +1968,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResultAdminResponse"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE";
+                /** @description 操作者 id */
+                actorId?: string;
+                success?: boolean;
+                /** @description 起（含），UTC ISO，例如 2026-12-29T00:00:00Z */
+                from?: string;
+                /** @description 迄（不含），UTC ISO */
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultAuditLogResponse"];
                 };
             };
         };

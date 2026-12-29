@@ -29,15 +29,13 @@ async function logout() {
       <div class="layout-brand">{{ t("app.name") }}</div>
       <el-menu router :default-active="route.path" class="layout-menu">
         <el-menu-item index="/dashboard">{{ t("nav.dashboard") }}</el-menu-item>
-        <!-- 階段 B、A4 完成後再打開 -->
+        <!-- 階段 B 完成後再打開 -->
         <el-menu-item index="/draws" disabled>
           {{ t("nav.draws") }}<span class="layout-soon">{{ t("nav.comingSoon") }}</span>
         </el-menu-item>
         <template v-if="auth.hasRole('SUPER_ADMIN')">
           <el-menu-item index="/admins">{{ t("nav.admins") }}</el-menu-item>
-          <el-menu-item index="/audit-logs" disabled>
-            {{ t("nav.auditLogs") }}<span class="layout-soon">{{ t("nav.comingSoon") }}</span>
-          </el-menu-item>
+          <el-menu-item index="/audit-logs">{{ t("nav.auditLogs") }}</el-menu-item>
         </template>
       </el-menu>
     </el-aside>

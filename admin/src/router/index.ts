@@ -47,6 +47,12 @@ export const router = createRouter({
           meta: { title: "nav.admins", role: "SUPER_ADMIN" },
         },
         {
+          path: "audit-logs",
+          name: "audit-logs",
+          component: () => import("@/views/AuditLogsView.vue"),
+          meta: { title: "nav.auditLogs", role: "SUPER_ADMIN" },
+        },
+        {
           path: "forbidden",
           name: "forbidden",
           component: () => import("@/views/ForbiddenView.vue"),
