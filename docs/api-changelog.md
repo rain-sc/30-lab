@@ -16,6 +16,14 @@
 
 ---
 
+## 2026-12-29（後端：機器人玩家搬進後台）
+- 【新增】`GET` / `PUT /api/admin/bots`（`SUPER_ADMIN`）：開始 / 停止、數量 1～100、這期進度、最近動態；細節見 [docs/admin.md](admin.md)「機器人玩家」；已匯出 `openapi.json`
+- 【修改】`GET /api/admin/players` 多了 `bot` 篩選、回應多了 `bot`；儀表板 `summary` / `trend`、`/reports/daily`、`/exports/daily-report` 多了 `excludeBots`
+- 【修改】**玩家註冊**：`bot_` + 三位數字（`bot_001`～`bot_999`，不分大小寫）保留給機器人，註冊回 `40901`（帳號已被使用），前端不用改
+- 新的審計動作 `BOTS_UPDATE`
+- `tools/bot-players` 的腳本改成壓力測試用；平常用後台的機器人，兩個不要同時開
+- 【已完成】（後台前端，同一天）機器人頁、玩家列表的機器人標籤 / 篩選、儀表板和報表的「排除機器人」開關
+
 ## 2026-12-29（後端階段 E：報表、CSV 匯出；後台 A～E 全部完成）
 - 【新增】`GET /api/admin/reports/daily`、`GET /api/admin/reports/draws`（任何角色）
 - 【新增】CSV 匯出 `GET /api/admin/exports/{daily-report, draw-report, tickets, players, players/{id}/transactions, audit-logs}`，權限跟對應的頁面一樣，細節見 [docs/admin.md](admin.md)「階段 E」；已匯出 `openapi.json`

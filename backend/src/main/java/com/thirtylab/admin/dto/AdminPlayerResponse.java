@@ -16,10 +16,11 @@ public record AdminPlayerResponse(
         @Schema(description = "積分餘額；沒有錢包是 0", requiredMode = REQUIRED) long balance,
         @Schema(description = "被停用：不能登入", requiredMode = REQUIRED) boolean disabled,
         @Schema(description = "停用的時間", requiredMode = NOT_REQUIRED, nullable = true) Instant disabledAt,
+        @Schema(description = "機器人帳號", requiredMode = REQUIRED) boolean bot,
         @Schema(description = "註冊時間", requiredMode = REQUIRED) Instant createdAt) {
 
     public static AdminPlayerResponse of(User user, long balance) {
         return new AdminPlayerResponse(user.getId(), user.getUsername(), user.getNickname(), balance,
-                user.isDisabled(), user.getDisabledAt(), user.getCreatedAt());
+                user.isDisabled(), user.getDisabledAt(), user.isBot(), user.getCreatedAt());
     }
 }

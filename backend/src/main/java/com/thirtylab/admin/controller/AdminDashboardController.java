@@ -32,8 +32,9 @@ public class AdminDashboardController {
     @Operation(summary = "一段時間的總覽（投注、派彩、盈虧、獎勵、註冊、下注人數、玩法）；區間最多 366 天，from 要早於 to，否則 40000")
     public Result<DashboardSummaryResponse> summary(
             @Parameter(description = "起（含），UTC ISO", required = true) @RequestParam Instant from,
-            @Parameter(description = "迄（不含），UTC ISO", required = true) @RequestParam Instant to) {
-        return Result.ok(dashboardService.summary(from, to, Instant.now().truncatedTo(ChronoUnit.MILLIS)));
+            @Parameter(description = "迄（不含），UTC ISO", required = true) @RequestParam Instant to,
+            @Parameter(description = "true = 不算機器人（流水、注單、註冊）") @RequestParam(defaultValue = "false") boolean excludeBots) {
+        return Result.ok(dashboardService.summary(from, to, Instant.now().truncatedTo(ChronoUnit.MILLIS), excludeBots));
     }
 
     @GetMapping("/trend")
@@ -41,7 +42,8 @@ public class AdminDashboardController {
     public Result<DashboardTrendResponse> trend(
             @Parameter(description = "天數，1～90（超出會被夾到範圍內）") @RequestParam(defaultValue = "14") int days,
             @Parameter(description = "分天用的時區（IANA，例如 Asia/Taipei）；不合法是 40001", example = "Asia/Taipei")
-            @RequestParam(defaultValue = "UTC") ZoneId tz) {
-        return Result.ok(dashboardService.trend(days, tz, Instant.now().truncatedTo(ChronoUnit.MILLIS)));
+            @RequestParam(defaultValue = "UTC") ZoneId tz,
+            @Parameter(description = "true = 不算機器人") @RequestParam(defaultValue = "false") boolean excludeBots) {
+        return Result.ok(dashboardService.trend(days, tz, Instant.now().truncatedTo(ChronoUnit.MILLIS), excludeBots));
     }
 }

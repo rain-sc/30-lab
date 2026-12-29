@@ -31,6 +31,9 @@ public class User {
 
   private Instant disabledAt;
 
+  /** 機器人帳號（後台的機器人功能建的，或舊的 tools/bot-players 腳本建、之後被後台接手的）；報表可以排除 */
+  private boolean bot;
+
   @CreatedDate
   private Instant  createdAt;
 

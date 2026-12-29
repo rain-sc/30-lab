@@ -351,6 +351,45 @@
 - **CSV 公式注入**：文字欄位開頭是 `=` `+` `-` `@` 時前面加 `'`（例如暱稱取成 `=HYPERLINK(...)`，Excel 打開不會被當成公式）；數字照原樣
 - **審計**：每次匯出（含失敗）記 `EXPORT_CSV`，`detail` 是報表名稱和條件（匯出的資料含個資）
 
+## 機器人玩家（已完成）
+
+原本的 `tools/bot-players/bots.mjs`（要開著電腦跑的 Node 腳本）搬進後端的 `bots` 模組，由後台開關。
+
+| 方法 | 路徑 | 角色 | Body | 成功的 `data` |
+|---|---|---|---|---|
+| GET | `/api/admin/bots` | `SUPER_ADMIN` | | `{ config: { enabled, count, updatedAt, updatedBy }, status }` |
+| PUT | `/api/admin/bots` | `SUPER_ADMIN` | `{ enabled, count }`（1～100） | 同上 |
+
+```ts
+// status
+{ alive: boolean,              // 背景工作最近 5 秒有跑（後端用 app.scheduling.enabled=false 啟動時是 false）
+  lastTickAt, rosterSize,
+  currentDraw: { drawNo, planned, pending, placed, skipped, failed, lines, amount } | null,
+  events: BotEvent[] }         // 最近 200 則，新的在前；只在記憶體，重啟歸零
+// BotEvent：文字由前端依 type 組
+{ at, type, drawNo?, username?, nickname?, lines?, amount?, balance?, count?, errorCode? }
+// type：ROSTER、DAILY_BONUS、DRAW_PLANNED、DRAW_TOO_LATE、BET、SKIP_BALANCE、SKIP_CLOSED、SKIP_MAINTENANCE、SKIP_DISABLED、FAIL、DRAW_DONE、STOPPED
+```
+
+- **行為跟舊腳本一樣**：新的一期開放時依玩家類型的機率決定誰下注（休閒 65%、常客 60%、大戶 80%），時間隨機分散在「開放後 3 秒 ～ 截止前 5 秒」；注數照類型隨機（5–10 / 10–20 / 20–30），積分不夠就少下、超過這期的單式上限就照上限；跨 UTC 日時全部簽到。玩家類型、選號習慣、幸運號碼依編號固定，**演算法照搬（Mulberry32），同一個編號跟舊腳本是同一種玩家**（`BotProfileTest` 用 JS 算出的值對照）
+- **直接呼叫 Service 下注**，不經過 HTTP、不登入，所以不用 Redis session（省 Upstash 指令數）；但一樣受維護模式、截止時間、下注上限、餘額限制。被後台停用的機器人帳號會略過
+- **設定存在資料庫**（`bot_config`），後端重啟後照原本的狀態繼續；每秒讀一次，改了最晚 1 秒生效；停止時還沒送出的下注會取消
+- **自己的執行緒**（`BotRunner`），不佔 `@Scheduled` 那 2 條給開獎、結算的執行緒；測試（`app.scheduling.enabled=false`）不啟動
+- **只適合單台後端**：狀態在記憶體，多台時每台都會跑一份
+- **Render 免費方案還是會休眠**：15 分鐘沒有外部請求就睡，後端裡的排程不算請求，機器人也會跟著停 → 要用 UptimeRobot / cron-job.org 定時打 `/actuator/health`
+
+### 機器人帳號、排除機器人
+
+- `User.bot`：機器人帳號。後台的機器人建帳號時標上；舊腳本建的 `bot_001`…在後端啟動時一次標好（`AuthService.markLegacyBots`）
+- **`bot_` + 三位數字保留給機器人**：玩家註冊這種帳號是 `40901`（不然真人會被當成機器人排除）
+- `GET /api/admin/players` 多了 `bot`（`true` 只看機器人、`false` 只看真人），回應多了 `bot` 欄位；玩家 CSV 多一欄「機器人」
+- `GET /api/admin/dashboard/summary`、`/dashboard/trend`、`/reports/daily`、`/exports/daily-report` 多了 `excludeBots`（預設 `false`）：不算機器人的流水、注單、註冊；彩池照常。期數監控、每期報表、排行榜不排除
+- 審計動作 `BOTS_UPDATE`（`{ enabled, count }`）
+
+### 原本的腳本
+
+`tools/bot-players/bots.mjs` 留著，當成「像真人一樣打 HTTP API」的壓力測試工具；平常用後台的機器人。兩個同時開會用到同一批帳號（`bot_001`…），不要同時開。
+
 ## 後端步驟
 
 | 步驟 | 內容 | 新學的東西 |
@@ -367,3 +406,4 @@
 | D2 ✅ | 維護模式、公告 | WebSocket 推播、時間區間查詢 |
 | E1 ✅ | 每日報表、每期報表 | 共用的依天彙總、整段去重 |
 | E2 ✅ | CSV 匯出 | RFC 4180、UTF-8 BOM、CSV 公式注入、檔案下載的回應標頭 |
+| 機器人 ✅ | 把 tools 的腳本搬進後端、後台開關 | 自己的執行緒（ScheduledExecutorService）、可測試的時間（傳入 now）、移植固定種子亂數 |

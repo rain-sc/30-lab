@@ -56,8 +56,8 @@ public class UserService {
      * 後台的玩家搜尋，依註冊時間由新到舊。
      * keyword：帳號開頭符合、暱稱包含（不分大小寫），或剛好是使用者 id；disabled：null = 全部
      */
-    public Page<User> search(String keyword, Boolean disabled, int page, int size) {
-        Query query = searchQuery(keyword, disabled);
+    public Page<User> search(String keyword, Boolean disabled, Boolean bot, int page, int size) {
+        Query query = searchQuery(keyword, disabled, bot);
         Pageable pageable = Pagination.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         long total = mongoTemplate.count(query, User.class);
         List<User> list = mongoTemplate.find(query.with(pageable), User.class);
@@ -65,14 +65,14 @@ public class UserService {
     }
 
     /** 匯出：跟 search 一樣的條件和順序，最多 limit 筆 */
-    public Limited<User> export(String keyword, Boolean disabled, int limit) {
-        Query query = searchQuery(keyword, disabled);
+    public Limited<User> export(String keyword, Boolean disabled, Boolean bot, int limit) {
+        Query query = searchQuery(keyword, disabled, bot);
         long total = mongoTemplate.count(query, User.class);
         List<User> rows = mongoTemplate.find(query.with(Sort.by(Sort.Direction.DESC, "createdAt")).limit(limit), User.class);
         return new Limited<>(rows, total);
     }
 
-    private static Query searchQuery(String keyword, Boolean disabled) {
+    private static Query searchQuery(String keyword, Boolean disabled, Boolean bot) {
         Query query = new Query();
         if (keyword != null && !keyword.isBlank()) {
             String k = keyword.strip();
@@ -89,6 +89,10 @@ public class UserService {
             // 舊資料沒有 disabled 欄位：「啟用中」要用 ne(true) 才會包含它們
             query.addCriteria(disabled ? Criteria.where("disabled").is(true) : Criteria.where("disabled").ne(true));
         }
+        if (bot != null) {
+            // 同上：舊資料沒有 bot 欄位，「真人」要用 ne(true)
+            query.addCriteria(bot ? Criteria.where("bot").is(true) : Criteria.where("bot").ne(true));
+        }
         return query;
     }
 
@@ -101,20 +105,32 @@ public class UserService {
                 FindAndModifyOptions.options().returnNew(true), User.class));
     }
 
+    /** 所有機器人帳號的 id（最多 100 個；報表排除機器人時用） */
+    public List<String> botIds() {
+        Query query = Query.query(Criteria.where("bot").is(true));
+        query.fields().include("_id");
+        return mongoTemplate.find(query, User.class).stream().map(User::getId).toList();
+    }
+
+    private static Criteria registeredBetween(Instant from, Instant to, boolean excludeBots) {
+        Criteria c = Criteria.where("createdAt").gte(from).lt(to);
+        return excludeBots ? c.and("bot").ne(true) : c;
+    }
+
     /** 使用者輸入的字當成一般文字比對：把正規表示式的特殊字元都跳脫掉 */
     static String escapeRegex(String s) {
         return s.replaceAll("[\\\\^$.|?*+()\\[\\]{}]", "\\\\$0");
     }
 
     /** [from, to) 之間註冊的人數（後台儀表板） */
-    public long countRegistered(Instant from, Instant to) {
-        return mongoTemplate.count(Query.query(Criteria.where("createdAt").gte(from).lt(to)), User.class);
+    public long countRegistered(Instant from, Instant to, boolean excludeBots) {
+        return mongoTemplate.count(Query.query(registeredBetween(from, to, excludeBots)), User.class);
     }
 
     /** 每天（依 zone 的日期 yyyy-MM-dd）的新註冊人數；沒有人註冊的天不會出現 */
-    public Map<String, Long> dailyRegistrations(Instant from, Instant to, ZoneId zone) {
+    public Map<String, Long> dailyRegistrations(Instant from, Instant to, ZoneId zone, boolean excludeBots) {
         Aggregation aggregation = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("createdAt").gte(from).lt(to)),
+                Aggregation.match(registeredBetween(from, to, excludeBots)),
                 Aggregation.stage(new Document("$group", new Document()
                         .append("_id", MongoDates.dayOf("$createdAt", zone))
                         .append("count", new Document("$sum", 1)))));

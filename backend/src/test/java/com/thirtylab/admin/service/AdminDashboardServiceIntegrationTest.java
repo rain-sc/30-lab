@@ -164,6 +164,25 @@ class AdminDashboardServiceIntegrationTest {
     }
 
     @Test
+    void excludingBotsDropsTheirTransactionsTicketsAndSignups() {
+        mongoTemplate.getCollection("users").updateOne(new Document("_id", "u2"), new Document("$set", new Document("bot", true)));
+        Instant from = Instant.parse("2026-12-28T00:00:00Z");
+        Instant to = Instant.parse("2026-12-29T00:00:00Z");
+
+        DashboardSummaryResponse all = dashboardService.summary(from, to, NOW, false);
+        DashboardSummaryResponse humans = dashboardService.summary(from, to, NOW, true);
+
+        assertThat(all.betAmount()).isEqualTo(210);
+        assertThat(humans.betAmount()).isEqualTo(150);   // 少了 u2 的 60
+        assertThat(humans.bettors()).isEqualTo(1);
+        assertThat(humans.newUsers()).isEqualTo(1);
+        assertThat(humans.signupBonus()).isEqualTo(10000);
+        var report = reportService.daily(java.time.LocalDate.parse("2026-12-28"), java.time.LocalDate.parse("2026-12-29"), TAIPEI, true);
+        assertThat(report.totals().betAmount()).isEqualTo(150);
+        assertThat(report.totals().bettors()).isEqualTo(1);
+    }
+
+    @Test
     void reportRangesAreLimited() {
         var day = java.time.LocalDate.parse("2026-12-29");
         assertThatThrownBy(() -> reportService.daily(day, day.minusDays(1), TAIPEI))

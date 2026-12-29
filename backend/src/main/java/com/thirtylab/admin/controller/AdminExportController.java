@@ -44,15 +44,16 @@ public class AdminExportController {
 
     @GetMapping("/daily-report")
     @PreAuthorize("hasRole('VIEWER')")
-    @Audited(action = AuditAction.EXPORT_CSV, detail = "{ report: 'daily-report', from: #from.toString(), to: #to.toString() }")
+    @Audited(action = AuditAction.EXPORT_CSV, detail = "{ report: 'daily-report', from: #from.toString(), to: #to.toString(), excludeBots: #excludeBots }")
     @Operation(summary = "每日報表（最後一列是合計）", responses = @ApiResponse(responseCode = "200", description = CSV_DOC,
             content = @Content(mediaType = "text/csv", schema = @Schema(type = "string", format = "binary"))))
     public ResponseEntity<byte[]> dailyReport(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "UTC") ZoneId tz,
-            @RequestParam(required = false) String lang) {
-        return exportService.daily(from, to, tz, lang);
+            @RequestParam(required = false) String lang,
+            @RequestParam(defaultValue = "false") boolean excludeBots) {
+        return exportService.daily(from, to, tz, lang, excludeBots);
     }
 
     @GetMapping("/draw-report")
@@ -86,15 +87,16 @@ public class AdminExportController {
 
     @GetMapping("/players")
     @PreAuthorize("hasRole('OPERATOR')")
-    @Audited(action = AuditAction.EXPORT_CSV, detail = "{ report: 'players', keyword: #keyword, disabled: #disabled }")
+    @Audited(action = AuditAction.EXPORT_CSV, detail = "{ report: 'players', keyword: #keyword, disabled: #disabled, bot: #bot }")
     @Operation(summary = "玩家（條件同 GET /api/admin/players）", responses = @ApiResponse(responseCode = "200", description = CSV_DOC,
             content = @Content(mediaType = "text/csv", schema = @Schema(type = "string", format = "binary"))))
     public ResponseEntity<byte[]> players(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Boolean disabled,
+            @RequestParam(required = false) Boolean bot,
             @RequestParam(defaultValue = "UTC") ZoneId tz,
             @RequestParam(required = false) String lang) {
-        return exportService.players(keyword, disabled, tz, lang);
+        return exportService.players(keyword, disabled, bot, tz, lang);
     }
 
     @GetMapping("/players/{id}/transactions")

@@ -37,7 +37,12 @@ public class TicketStatsService {
 
     /** [from, to) 之間下的注單（依下注時間） */
     public TicketStats stats(Instant from, Instant to) {
-        Criteria range = Criteria.where("createdAt").gte(from).lt(to);
+        return stats(from, to, List.of());
+    }
+
+    /** excludeUserIds：不算這些人的注單（報表排除機器人） */
+    public TicketStats stats(Instant from, Instant to, Collection<String> excludeUserIds) {
+        Criteria range = range(from, to, excludeUserIds);
         Map<BetType, BetTypeStat> byType = betTypeStats(range);
         long tickets = byType.values().stream().mapToLong(BetTypeStat::tickets).sum();
         long lines = byType.values().stream().mapToLong(BetTypeStat::lines).sum();
@@ -51,8 +56,12 @@ public class TicketStatsService {
 
     /** 每天（依 zone 的日期）的注單數、下注人數；沒有資料的天不會出現 */
     public List<DailyTickets> daily(Instant from, Instant to, ZoneId zone) {
+        return daily(from, to, zone, List.of());
+    }
+
+    public List<DailyTickets> daily(Instant from, Instant to, ZoneId zone, Collection<String> excludeUserIds) {
         Aggregation aggregation = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("createdAt").gte(from).lt(to)),
+                Aggregation.match(range(from, to, excludeUserIds)),
                 Aggregation.stage(new Document("$group", new Document()
                         .append("_id", MongoDates.dayOf("$createdAt", zone))
                         .append("tickets", new Document("$sum", 1))
@@ -115,6 +124,11 @@ public class TicketStatsService {
                 Aggregation.count().as("count"));
         Document d = mongoTemplate.aggregate(aggregation, Ticket.class, Document.class).getUniqueMappedResult();
         return d == null ? 0 : num(d, "count");
+    }
+
+    private static Criteria range(Instant from, Instant to, Collection<String> excludeUserIds) {
+        Criteria c = Criteria.where("createdAt").gte(from).lt(to);
+        return excludeUserIds.isEmpty() ? c : c.and("userId").nin(excludeUserIds);
     }
 
     private static long num(Document d, String key) {

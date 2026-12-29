@@ -32,6 +32,7 @@ com.thirtylab
 ├── stats/         統計：跨模組的統計（排行榜、每期中獎名單：組合 wallet / betting / account 的資料；只讀開獎資料的放在 draw）
 ├── settings/      遊戲設定：獎金、下注上限、獎勵的版本（下一期生效，見 docs/admin.md「階段 D」）；其他模組透過 GameSettingsService 讀
 ├── system/        維護模式、公告（公開 API + 後台用的 Service）
+├── bots/          機器人玩家（後台開關；BotEngine 是邏輯、BotRunner 用自己的執行緒每秒跑一次）
 └── admin/         後台：管理員、審計（@Audited + AOP）、儀表板、玩家管理…（只組合其他模組的 Service）
 ```
 

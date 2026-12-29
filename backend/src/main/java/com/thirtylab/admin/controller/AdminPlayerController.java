@@ -35,9 +35,10 @@ public class AdminPlayerController {
     public Result<PageResult<AdminPlayerResponse>> search(
             @Parameter(description = "帳號開頭、暱稱包含（不分大小寫），或完整的使用者 id") @RequestParam(required = false) String keyword,
             @Parameter(description = "true = 只看停用的、false = 只看啟用的；不帶 = 全部") @RequestParam(required = false) Boolean disabled,
+            @Parameter(description = "true = 只看機器人、false = 只看真人；不帶 = 全部") @RequestParam(required = false) Boolean bot,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return Result.ok(playerService.search(keyword, disabled, page, size));
+        return Result.ok(playerService.search(keyword, disabled, bot, page, size));
     }
 
     @GetMapping("/{id}")

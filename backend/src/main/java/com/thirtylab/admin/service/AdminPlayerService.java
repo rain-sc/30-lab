@@ -34,8 +34,8 @@ public class AdminPlayerService {
     private final WalletService walletService;
     private final TicketQueryService ticketQueryService;
 
-    public PageResult<AdminPlayerResponse> search(String keyword, Boolean disabled, int page, int size) {
-        Page<User> users = userService.search(keyword, disabled, page, size);
+    public PageResult<AdminPlayerResponse> search(String keyword, Boolean disabled, Boolean bot, int page, int size) {
+        Page<User> users = userService.search(keyword, disabled, bot, page, size);
         // 一次查出這一頁所有人的餘額
         Map<String, Long> balances = walletService.balances(users.getContent().stream().map(User::getId).toList());
         return PageResult.of(users.map(u -> AdminPlayerResponse.of(u, balances.getOrDefault(u.getId(), 0L))));

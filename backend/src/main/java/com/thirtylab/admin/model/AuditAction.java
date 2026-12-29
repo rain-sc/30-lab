@@ -19,4 +19,6 @@ public enum AuditAction {
     ANNOUNCEMENT_DELETE,
     /** 匯出 CSV（含個資，所以要記） */
     EXPORT_CSV,
+    /** 機器人的開關、數量 */
+    BOTS_UPDATE,
 }

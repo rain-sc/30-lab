@@ -135,11 +135,11 @@ class AdminPlayerServiceIntegrationTest {
     void enabledFilterIncludesOldDocumentsWithoutTheField() {
         // 模擬加欄位之前的舊資料：沒有 disabled 欄位
         mongoTemplate.getCollection("users").updateMany(new Document(), new Document("$unset", new Document("disabled", "")));
-        assertThat(playerService.search(null, false, 1, 20).total()).isEqualTo(2);
+        assertThat(playerService.search(null, false, null, 1, 20).total()).isEqualTo(2);
 
         playerService.setDisabled(aliceId, true);
-        assertThat(playerService.search(null, true, 1, 20).list()).extracting(AdminPlayerResponse::username).containsExactly("alice_01");
-        assertThat(playerService.search(null, false, 1, 20).list()).extracting(AdminPlayerResponse::username).containsExactly("bob_02");
+        assertThat(playerService.search(null, true, null, 1, 20).list()).extracting(AdminPlayerResponse::username).containsExactly("alice_01");
+        assertThat(playerService.search(null, false, null, 1, 20).list()).extracting(AdminPlayerResponse::username).containsExactly("bob_02");
     }
 
     @Test
@@ -151,7 +151,7 @@ class AdminPlayerServiceIntegrationTest {
     }
 
     private List<String> usernames(String keyword) {
-        return playerService.search(keyword, null, 1, 20).list().stream().map(AdminPlayerResponse::username).toList();
+        return playerService.search(keyword, null, null, 1, 20).list().stream().map(AdminPlayerResponse::username).toList();
     }
 
     private static AdjustPointsRequest adjust(long amount, String reason) {

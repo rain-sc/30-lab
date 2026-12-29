@@ -49,16 +49,22 @@ public class AdminReportService {
 
     /** 每天一筆（first ～ last，含頭尾），沒有資料的天數字是 0 */
     public List<DailyReportResponse.Day> dailyRows(LocalDate first, LocalDate last, ZoneId zone) {
+        return dailyRows(first, last, zone, false);
+    }
+
+    /** excludeBots：不算機器人的流水、注單、註冊 */
+    public List<DailyReportResponse.Day> dailyRows(LocalDate first, LocalDate last, ZoneId zone, boolean excludeBots) {
+        List<String> exclude = excludeBots ? userService.botIds() : List.of();
         Instant from = first.atStartOfDay(zone).toInstant();
         Instant to = last.plusDays(1).atStartOfDay(zone).toInstant();
 
         Map<String, Map<WalletTransactionType, Long>> amounts = new HashMap<>();
-        for (DailyAmount a : walletStatsService.dailySumsByType(from, to, zone)) {
+        for (DailyAmount a : walletStatsService.dailySumsByType(from, to, zone, exclude)) {
             amounts.computeIfAbsent(a.date(), d -> new HashMap<>()).put(a.type(), a.amount());
         }
-        Map<String, TicketStatsService.DailyTickets> tickets = ticketStatsService.daily(from, to, zone).stream()
+        Map<String, TicketStatsService.DailyTickets> tickets = ticketStatsService.daily(from, to, zone, exclude).stream()
                 .collect(Collectors.toMap(TicketStatsService.DailyTickets::date, Function.identity()));
-        Map<String, Long> registrations = userService.dailyRegistrations(from, to, zone);
+        Map<String, Long> registrations = userService.dailyRegistrations(from, to, zone, excludeBots);
 
         List<DailyReportResponse.Day> days = new ArrayList<>();
         for (LocalDate date = first; !date.isAfter(last); date = date.plusDays(1)) {
@@ -78,13 +84,17 @@ public class AdminReportService {
     }
 
     public DailyReportResponse daily(LocalDate first, LocalDate last, ZoneId zone) {
+        return daily(first, last, zone, false);
+    }
+
+    public DailyReportResponse daily(LocalDate first, LocalDate last, ZoneId zone, boolean excludeBots) {
         requireRange(first, last, MAX_DAILY_DAYS);
-        List<DailyReportResponse.Day> days = dailyRows(first, last, zone);
+        List<DailyReportResponse.Day> days = dailyRows(first, last, zone, excludeBots);
         long bet = days.stream().mapToLong(DailyReportResponse.Day::betAmount).sum();
         long payout = days.stream().mapToLong(DailyReportResponse.Day::payout).sum();
         // 整段的下注人數要去重，不能把每天的加起來（同一個人連續兩天下注只算一次）
         long bettors = ticketStatsService.stats(first.atStartOfDay(zone).toInstant(),
-                last.plusDays(1).atStartOfDay(zone).toInstant()).bettors();
+                last.plusDays(1).atStartOfDay(zone).toInstant(), excludeBots ? userService.botIds() : List.of()).bettors();
         var totals = new DailyReportResponse.Totals(bet, payout, bet - payout, AdminDashboardService.ratio(payout, bet),
                 days.stream().mapToLong(DailyReportResponse.Day::signupBonus).sum(),
                 days.stream().mapToLong(DailyReportResponse.Day::dailyBonus).sum(),

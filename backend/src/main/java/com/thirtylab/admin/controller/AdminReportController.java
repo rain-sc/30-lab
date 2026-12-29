@@ -33,8 +33,9 @@ public class AdminReportController {
     public Result<DailyReportResponse> daily(
             @Parameter(description = "第一天，例如 2026-12-01", required = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @Parameter(description = "最後一天（含）", required = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @Parameter(description = "IANA 時區", example = "Asia/Taipei") @RequestParam(defaultValue = "UTC") ZoneId tz) {
-        return Result.ok(reportService.daily(from, to, tz));
+            @Parameter(description = "IANA 時區", example = "Asia/Taipei") @RequestParam(defaultValue = "UTC") ZoneId tz,
+            @Parameter(description = "true = 不算機器人") @RequestParam(defaultValue = "false") boolean excludeBots) {
+        return Result.ok(reportService.daily(from, to, tz, excludeBots));
     }
 
     @GetMapping("/draws")

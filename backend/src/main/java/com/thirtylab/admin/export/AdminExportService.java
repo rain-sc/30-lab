@@ -56,8 +56,8 @@ public class AdminExportService {
             Column.of("注單數", "Tickets", DailyReportResponse.Day::tickets),
             Column.of("注數", "Lines", DailyReportResponse.Day::lines));
 
-    public ResponseEntity<byte[]> daily(LocalDate from, LocalDate to, ZoneId zone, String lang) {
-        DailyReportResponse report = reportService.daily(from, to, zone);
+    public ResponseEntity<byte[]> daily(LocalDate from, LocalDate to, ZoneId zone, String lang, boolean excludeBots) {
+        DailyReportResponse report = reportService.daily(from, to, zone, excludeBots);
         DailyReportResponse.Totals t = report.totals();
         List<DailyReportResponse.Day> rows = new ArrayList<>(report.days());
         rows.add(new DailyReportResponse.Day(CsvExport.english(lang) ? "Total" : "合計", t.betAmount(), t.payout(), t.profit(),
@@ -126,11 +126,12 @@ public class AdminExportService {
             Column.of("暱稱", "Nickname", r -> r.user().getNickname()),
             Column.of("積分餘額", "Balance", PlayerRow::balance),
             Column.of("停用", "Disabled", r -> r.user().isDisabled()),
+            Column.of("機器人", "Bot", r -> r.user().isBot()),
             Column.of("停用時間", "Disabled at", r -> r.user().getDisabledAt()),
             Column.of("註冊時間", "Signed up", r -> r.user().getCreatedAt()));
 
-    public ResponseEntity<byte[]> players(String keyword, Boolean disabled, ZoneId zone, String lang) {
-        Limited<User> users = userService.export(keyword, disabled, MAX);
+    public ResponseEntity<byte[]> players(String keyword, Boolean disabled, Boolean bot, ZoneId zone, String lang) {
+        Limited<User> users = userService.export(keyword, disabled, bot, MAX);
         Map<String, Long> balances = walletService.balances(users.rows().stream().map(User::getId).toList());
         List<PlayerRow> rows = users.rows().stream().map(u -> new PlayerRow(u, balances.getOrDefault(u.getId(), 0L))).toList();
         return CsvExport.response("players", rows, users.total(), PLAYERS, lang, zone);
