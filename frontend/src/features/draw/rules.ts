@@ -9,6 +9,7 @@ import { api } from "@/lib/api/client";
 import type { components } from "@/types/api";
 
 export type GameRules = components["schemas"]["GameRulesResponse"];
+export type DrawWeightRule = components["schemas"]["DrawWeightRule"];
 export type PrizeRule = components["schemas"]["PrizeRule"];
 
 /** 後端回應前的預設值（和 docs/game-rules.md、後端預設設定一致） */
@@ -40,9 +41,12 @@ async function fetchRules() {
   return rules;
 }
 
+/** 規則每期可能變（後台改獎金、開獎權重是下一期生效）：最多 1 分鐘重新拿一次 */
+const RULES_STALE_MS = 60_000;
+
 /** 規則的查詢狀態（「玩法說明」頁要顯示載入中 / 錯誤） */
 export function useGameRulesQuery() {
-  return useQuery({ queryKey: ["game-rules"], queryFn: fetchRules, staleTime: Infinity, gcTime: Infinity });
+  return useQuery({ queryKey: ["game-rules"], queryFn: fetchRules, staleTime: RULES_STALE_MS, gcTime: Infinity });
 }
 
 /** 遊戲規則；還沒拿到時是預設值 */

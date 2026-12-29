@@ -50,6 +50,11 @@ public class AdminSettingsService {
         return toResponse(saved, usernames(saved));
     }
 
+    public GameSettingsResponse updateDrawWeights(java.util.List<Integer> weights, String adminId) {
+        GameSettings saved = settingsService.updateDrawWeights(weights, adminId);
+        return toResponse(saved, usernames(saved));
+    }
+
     private static GameSettingsResponse toResponse(GameSettings s, Map<String, String> names) {
         return GameSettingsResponse.of(s, s.getCreatedBy() == null ? null : names.get(s.getCreatedBy()));
     }

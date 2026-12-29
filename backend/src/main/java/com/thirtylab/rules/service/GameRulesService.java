@@ -3,6 +3,8 @@ package com.thirtylab.rules.service;
 import com.thirtylab.betting.model.PrizeTier;
 import com.thirtylab.config.GameProperties;
 import com.thirtylab.draw.service.DrawService;
+import com.thirtylab.draw.service.NumberGenerator;
+import com.thirtylab.rules.dto.DrawWeightRule;
 import com.thirtylab.rules.dto.GameRulesResponse;
 import com.thirtylab.rules.dto.JackpotRule;
 import com.thirtylab.rules.dto.PrizeRule;
@@ -27,6 +29,7 @@ public class GameRulesService {
     private final GameProperties gameProperties;
     private final DrawService drawService;
     private final GameSettingsService settingsService;
+    private final NumberGenerator numberGenerator;
 
     /**
      * 玩家現在下注適用的規則：獎金、下注上限照「目前這一期」的設定版本（後台改了，下一期開放時這裡才會變）；
@@ -61,7 +64,18 @@ public class GameRulesService {
                 prizes,
                 new JackpotRule(prizeTable.jackpotFloor(), prizeTable.jackpotRatePercent()),
                 latest.getBonuses().signupBonus(),
-                latest.getBonuses().dailyBonus());
+                latest.getBonuses().dailyBonus(),
+                drawWeights(drawSettings.getDrawWeights()));
+    }
+
+    private List<DrawWeightRule> drawWeights(List<Integer> weights) {
+        if (weights == null) {
+            return null;
+        }
+        List<Double> chances = numberGenerator.mainChances(weights);
+        return java.util.stream.IntStream.range(0, weights.size())
+                .mapToObj(i -> new DrawWeightRule(i + 1, weights.get(i), chances.get(i)))
+                .toList();
     }
 
     // 一注要中這個獎級：從 6 個正碼選 matched 個 × 特別號碼選或不選 × 其餘從沒開出的號碼選（49 球是 42 個、30 球是 23 個）

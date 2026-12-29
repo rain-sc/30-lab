@@ -15,6 +15,11 @@ public enum AuditAction {
     PLAYER_RESET_PASSWORD,
     /** 遊戲設定存成新版本 */
     SETTINGS_UPDATE,
+    /** 開獎權重存成新版本（detail 是整組權重，或 "uniform"） */
+    DRAW_WEIGHTS_UPDATE,
+    /** 指定某一期的開獎號碼（只有本機 / 測試環境） */
+    DRAW_OVERRIDE_SET,
+    DRAW_OVERRIDE_DELETE,
     MAINTENANCE_UPDATE,
     ANNOUNCEMENT_CREATE,
     ANNOUNCEMENT_UPDATE,

@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n";
 import { getDraw, listDraws, type AdminDraw, type AdminDrawDetail, type DrawStatus } from "@/api/draws";
 import { apiErrorText, tc } from "@/i18n";
 import { useAuthStore } from "@/stores/auth";
+import DrawOverrideCard from "@/components/DrawOverrideCard.vue";
 import { formatDateTime } from "@/utils/datetime";
 import { formatInt } from "@/utils/number";
 
@@ -147,6 +148,7 @@ async function openDetail(row: AdminDraw) {
             <span class="ball ball-special">{{ row.specialNumber }}</span>
           </span>
           <span v-else class="muted">—</span>
+          <el-tag v-if="row.manualNumbers" size="small" type="warning" class="draws-manual">{{ t("drawOverride.tag") }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column :label="t('dashboard.tickets')" align="right" min-width="80">
@@ -176,6 +178,7 @@ async function openDetail(row: AdminDraw) {
       @current-change="load()"
     />
   </el-card>
+  <DrawOverrideCard v-if="auth.hasRole('SUPER_ADMIN')" @changed="load(true)" />
 
   <!-- 單期詳情 -->
   <el-drawer v-model="detailOpen" :title="detail ? t('draws.detailTitle', { drawNo: detail.draw.drawNo }) : ''" size="480px">

@@ -20,7 +20,7 @@
 | 下注 | 虛擬積分，每注 10 積分，不能儲值或兌換 |
 | 開獎 | 系統定時自動開獎，**每 5 分鐘一期** |
 | 截止下注 | **開獎前 15 秒** |
-| 開獎號碼 | 6 個正碼 + 1 個特別號碼，`SecureRandom` |
+| 開獎號碼 | 6 個正碼 + 1 個特別號碼，`SecureRandom`；預設等機率，後台可設**開獎權重**（下一期生效、公開在規則頁）。本機 / 測試另外可以**指定某一期的號碼**（`app.draw.manual-numbers-enabled`，線上關閉） |
 | 形式 | 響應式網頁（手機優先） |
 | 後端 | Java 21 + Spring Boot 4.1 + **MongoDB**（副本集）+ Redis |
 | 前端 | Next.js 16（App Router）+ React 19 + TypeScript + Tailwind 4 |

@@ -393,6 +393,35 @@
 
 `tools/bot-players/bots.mjs` 留著，當成「像真人一樣打 HTTP API」的壓力測試工具；平常用後台的機器人。兩個同時開會用到同一批帳號（`bot_001`…），不要同時開。
 
+## 開獎權重與指定號碼（已完成）
+
+### 開獎權重（線上可以用，公開）
+
+| 方法 | 路徑 | 角色 | Body | 成功的 `data` |
+|---|---|---|---|---|
+| PUT | `/api/admin/settings/draw-weights` | `SUPER_ADMIN` | `{ weights: number[] \| null }` | `GameSettingsResponse`（多了 `drawWeights`） |
+
+- `GameSettings.drawWeights`：每個號碼的權重（index 0 是號碼 1，0～100，0 = 不會開出），`null` = 等機率。長度要等於球數、至少 7 個大於 0，否則 `40004`；全部一樣會存成 `null`
+- **跟獎金一樣有版本、下一期生效**：存成新的版本（其他設定沿用）；`PUT /api/admin/settings` 改獎金時會沿用目前的權重，不會洗掉。每一期照它開放時的版本開獎
+- **抽法**：依權重一個一個抽、抽過的拿掉再抽（前 6 個正碼、第 7 個特別號碼），亂數一樣是 `SecureRandom`
+- **公開**：`GET /api/game/rules` 多了 `drawWeights: [{ number, weight, mainChance }] | null`（這一期的版本）。`mainChance` 是開成正碼的機率，沒有簡單公式，用固定種子模擬 20 萬次估算（同一組權重只算一次）。遊戲端規則頁有「本期開獎權重」區塊，獎級表下面註明「中獎機率是等機率時的值」
+- 後台：遊戲設定頁的「開獎權重」卡片（任何角色看，`SUPER_ADMIN` 改），編輯時在瀏覽器模擬 2 萬次預覽機率
+- 審計動作 `DRAW_WEIGHTS_UPDATE`（detail 是整組權重，或 `"uniform"`）
+
+### 指定開獎號碼（只有本機 / 測試）
+
+| 方法 | 路徑 | 角色 | Body | 成功的 `data` |
+|---|---|---|---|---|
+| GET | `/api/admin/draw-overrides` | `SUPER_ADMIN` | | `{ overrides: [{ drawNo, numbers, specialNumber, createdAt }], upcoming: string[], maxNumber }` |
+| PUT | `/api/admin/draw-overrides/{drawNo}` | `SUPER_ADMIN` | `{ numbers (6 個), specialNumber }` | 指定的內容 |
+| DELETE | `/api/admin/draw-overrides/{drawNo}` | `SUPER_ADMIN` | | `true` / `false` |
+
+- 測頭獎動畫、派彩用：指定的那一期開出這組號碼（`Draw.manualNumbers = true`，期數監控標「指定」）；比權重優先
+- **開關 `app.draw.manual-numbers-enabled`**：程式預設 `false`；`application.properties`（本機、測試）是 `true`；`application-cloud.properties`（Render）是 `false`。關掉時 Controller 不註冊（`@ConditionalOnProperty`，呼叫是 `40400`），而且開獎時**不會讀** `draw_overrides`（資料庫裡就算有也不用；`DrawOverrideDisabledIntegrationTest` 驗證）
+- 號碼要 6 + 1 個、在範圍內、不重複，期號格式 `yyyyMMdd-0000`，否則 `40000`；已經開獎的期是 `40903`。還沒建的未來期也可以指定
+- 後台：期數監控頁下面的「指定開獎號碼」卡片，`GET` 回 `40400` 時整塊不顯示
+- 審計動作 `DRAW_OVERRIDE_SET`、`DRAW_OVERRIDE_DELETE`
+
 ## 資料清理（已完成）
 
 Atlas 免費版只有 512 MB，機器人每 5 分鐘下一輪注，注單（一張約 2.4 KB，大部分是 `lines` / `results`）和流水會一直長。新的 `cleanup` 模組負責清理，後台選單「資料清理」（`SUPER_ADMIN`）。

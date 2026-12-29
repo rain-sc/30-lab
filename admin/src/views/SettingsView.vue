@@ -7,6 +7,7 @@ import { getSettings, listSettingsHistory, updateSettings, type AdminSettings, t
 import { useFieldErrors } from "@/composables/useFieldErrors";
 import { apiErrorText } from "@/i18n";
 import { useAuthStore } from "@/stores/auth";
+import DrawWeightsCard from "@/components/DrawWeightsCard.vue";
 import { formatDateTime } from "@/utils/datetime";
 import { formatInt } from "@/utils/number";
 
@@ -190,6 +191,8 @@ onMounted(() => {
         </el-descriptions>
       </template>
     </el-card>
+
+    <DrawWeightsCard v-if="data" :settings="data" :can-edit="canEdit" @saved="load(); loadHistory()" />
 
     <el-card shadow="never">
       <template #header><span class="settings-title">{{ t("settings.history") }}</span></template>

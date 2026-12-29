@@ -4,6 +4,131 @@
  */
 
 export interface paths {
+    "/api/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 目前的遊戲設定、這一期用的版本、結構性設定（唯讀） */
+        get: operations["get"];
+        /** 儲存成新的版本：獎金、下注上限從下一期開始生效，獎勵立刻生效。欄位範圍錯 40001，欄位之間不合理 40004 */
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/draw-weights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 開獎權重存成新的版本（其他設定沿用），下一期開始生效、公開在 GET /api/game/rules。長度、範圍不合理是 40004 */
+        put: operations["updateDrawWeights"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 維護模式的狀態 */
+        get: operations["maintenance"];
+        /** 開始 / 結束維護：維護中只停止下注（50301），開獎、結算、派彩照常；會推 /topic/system 的 MAINTENANCE */
+        put: operations["updateMaintenance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/draw-overrides/{drawNo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 指定這一期的號碼（再指定就覆蓋）；號碼不合理 40000，已經開獎 40903 */
+        put: operations["set"];
+        post?: never;
+        /** 取消指定（回傳有沒有刪到） */
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 資料庫用量、清理設定、現在清會刪幾筆、最後一次清理的結果 */
+        get: operations["get_1"];
+        /** 修改清理設定（自動清理開關、保留天數、門檻、容量）；馬上生效 */
+        put: operations["update_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/bots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 機器人的設定和目前狀態（這期進度、最近動態） */
+        get: operations["get_2"];
+        /** 開始 / 停止機器人、設定數量（1～100）；後端每秒讀一次，最晚 1 秒生效 */
+        put: operations["update_2"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/announcements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 修改公告（整筆取代） */
+        put: operations["update_3"];
+        post?: never;
+        /** 刪除公告 */
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/wallet/daily-bonus": {
         parameters: {
             query?: never;
@@ -91,6 +216,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/players/{id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 重設玩家密碼（8–64 個字元）並踢下線，玩家要用新密碼重新登入；data.kicked = 有沒有踢掉一個登入中的 session */
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/players/{id}/kick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 踢下線（刪掉 session，玩家下一個請求是 40100）；data.kicked = 有沒有真的踢掉一個登入中的 session */
+        post: operations["kick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/players/{id}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 手動調整積分（ADJUSTMENT 流水，正數加、負數扣；扣到不夠是 40902；同一個 requestId 重送是 40906） */
+        post: operations["adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/cleanup/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 立即清理（不管門檻）：在背景跑，回傳時 running = true；已經在跑時回 40907。刪掉的資料救不回來 */
+        post: operations["run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 管理員登出（沒登入也回成功） */
+        post: operations["logout_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 管理員登入（同一個管理員會踢掉之前的登入） */
+        post: operations["login_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 所有公告（含還沒開始、已經結束的），依建立時間由新到舊 */
+        get: operations["announcements"];
+        put?: never;
+        /** 新增公告 */
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 管理員列表，依建立時間由舊到新 */
+        get: operations["list"];
+        put?: never;
+        /** 建立管理員（建立後是啟用的） */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/players/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 玩家詳情：餘額、是否在線、累計下注 */
+        get: operations["detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** 停用 / 重新啟用玩家（停用會同時踢下線，被停用的人登入是 40103） */
+        patch: operations["update_4"];
+        trace?: never;
+    };
+    "/api/admin/admins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** 修改管理員（只改有帶的欄位；改角色、停用、重設密碼會讓對方立刻登出；不能改自己的角色、狀態、密碼） */
+        patch: operations["update_5"];
+        trace?: never;
+    };
     "/api/wallet": {
         parameters: {
             query?: never;
@@ -117,6 +415,23 @@ export interface paths {
         };
         /** 我的積分流水, 由新到舊 */
         get: operations["transactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/system/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 維護模式：enabled 時下注 API 回 50301（開獎、結算照常）；狀態改變時 /topic/system 會推 { type: "MAINTENANCE" } */
+        get: operations["status"];
         put?: never;
         post?: never;
         delete?: never;
@@ -278,10 +593,906 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 現在該顯示的公告（最多 20 則），置頂的在前；有變動時 /topic/system 會推 { type: "ANNOUNCEMENTS" } */
+        get: operations["announcements_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 注單查詢，依下注時間由新到舊；列表不含每一注的號碼 */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 注單詳情：每一注的號碼和結果 */
+        get: operations["detail_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 所有版本，由新到舊 */
+        get: operations["history_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/draws": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 每期報表：開獎時間在 from 0 點 ～ to 隔天 0 點（tz）之間的期，由舊到新；最多 31 天 */
+        get: operations["draws"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 每日報表：from ～ to（含頭尾，依 tz 的日期），最多 366 天，超過或 from 晚於 to 是 40000 */
+        get: operations["daily"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 搜尋玩家，依註冊時間由新到舊 */
+        get: operations["search_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/players/{id}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 玩家的積分流水（含調整原因），由新到舊 */
+        get: operations["transactions_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/exports/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 注單（條件同 GET /api/admin/tickets） */
+        get: operations["tickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/exports/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 玩家（條件同 GET /api/admin/players） */
+        get: operations["players"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/exports/players/{id}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 某個玩家的積分流水（含調整原因） */
+        get: operations["playerTransactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/exports/draw-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 每期報表（最多 31 天） */
+        get: operations["drawReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/exports/daily-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 每日報表（最後一列是合計） */
+        get: operations["dailyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/exports/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 審計日誌（條件同 GET /api/admin/audit-logs） */
+        get: operations["auditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/draws": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 期數列表，依開獎時間由新到舊；可以只看某個狀態 */
+        get: operations["list_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/draws/{drawNo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 單期詳情：獎級、彩池、各玩法 */
+        get: operations["detail_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/draw-overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 還沒開獎的指定、接下來可以指定的期號 */
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 最近幾天每天的數字（含今天） */
+        get: operations["trend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 一段時間的總覽（投注、派彩、盈虧、獎勵、註冊、下注人數、玩法）；區間最多 366 天，from 要早於 to，否則 40000 */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 目前登入的管理員 */
+        get: operations["me_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 審計日誌，由新到舊；條件都可以不帶 */
+        get: operations["search_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        BettingLimits: {
+            /**
+             * Format: int32
+             * @description 單式：一張注單最多幾注
+             * @example 50
+             */
+            maxLines: number;
+            /**
+             * Format: int32
+             * @description 複式：最多選幾個號碼（7 個才算複式；10 個展開是 210 注）
+             * @example 10
+             */
+            maxMultipleNumbers: number;
+            /**
+             * Format: int32
+             * @description 膽拖：展開後最多幾注
+             * @example 210
+             */
+            maxBankerLines: number;
+        };
+        Bonuses: {
+            /**
+             * Format: int64
+             * @description 新帳號註冊贈送
+             * @example 10000
+             */
+            signupBonus: number;
+            /**
+             * Format: int64
+             * @description 每日簽到
+             * @example 1000
+             */
+            dailyBonus: number;
+        };
+        PrizeTable: {
+            /**
+             * Format: int64
+             * @description 頭獎彩池保底
+             * @example 500000
+             */
+            jackpotFloor: number;
+            /**
+             * Format: int64
+             * @description 每期投注額注入彩池的百分比
+             * @example 20
+             */
+            jackpotRatePercent: number;
+            /**
+             * Format: int64
+             * @example 56000
+             */
+            second: number;
+            /**
+             * Format: int64
+             * @example 6400
+             */
+            third: number;
+            /**
+             * Format: int64
+             * @example 800
+             */
+            fourth: number;
+            /**
+             * Format: int64
+             * @example 160
+             */
+            fifth: number;
+            /**
+             * Format: int64
+             * @example 80
+             */
+            sixth: number;
+            /**
+             * Format: int64
+             * @example 20
+             */
+            seventh: number;
+        };
+        UpdateSettingsRequest: {
+            prizes: components["schemas"]["PrizeTable"];
+            betting: components["schemas"]["BettingLimits"];
+            bonuses: components["schemas"]["Bonuses"];
+        };
+        GameSettingsResponse: {
+            /**
+             * Format: int32
+             * @description 版本號，每次儲存 +1
+             */
+            version: number;
+            prizes: components["schemas"]["PrizeTable"];
+            betting: components["schemas"]["BettingLimits"];
+            bonuses: components["schemas"]["Bonuses"];
+            /** @description 開獎權重（index 0 是號碼 1，0～100）；null = 等機率 */
+            drawWeights?: number[] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description 建立的管理員帳號；version 1（從設定檔建的）是 null */
+            createdBy?: string | null;
+        };
+        ResultGameSettingsResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["GameSettingsResponse"];
+        };
+        UpdateDrawWeightsRequest: {
+            /** @description 每個號碼的權重（index 0 是號碼 1；長度 = 球數；0～100，至少 7 個大於 0）。null 或全部一樣 = 恢復等機率 */
+            weights?: number[] | null;
+        };
+        UpdateMaintenanceRequest: {
+            /** @description true = 開始維護（停止下注） */
+            enabled: boolean;
+            /** @description 給玩家看的說明（中文），最多 200 字；空的時候遊戲端顯示預設文字 */
+            messageZh?: string | null;
+            /** @description 英文，最多 200 字 */
+            messageEn?: string | null;
+        };
+        MaintenanceResponse: {
+            /** @description 維護中：下注 API 回 50301；開獎、結算照常 */
+            enabled: boolean;
+            /** @description 給玩家看的說明（中文） */
+            messageZh?: string | null;
+            /** @description 英文；空的就顯示中文 */
+            messageEn?: string | null;
+            /**
+             * Format: date-time
+             * @description 最後一次修改的時間；從沒設定過是 null
+             */
+            updatedAt?: string | null;
+        };
+        ResultMaintenanceResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["MaintenanceResponse"];
+        };
+        SetOverrideRequest: {
+            /** @description 6 個正碼 */
+            numbers: number[];
+            /**
+             * Format: int32
+             * @description 特別號碼（不能跟正碼重複）
+             */
+            specialNumber: number;
+        };
+        Override: {
+            /** @example 20261229-0123 */
+            drawNo: string;
+            /** @description 6 個正碼，由小到大 */
+            numbers: number[];
+            /** Format: int32 */
+            specialNumber: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ResultOverride: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["Override"];
+        };
+        UpdateCleanupRequest: {
+            /** @description 自動清理開關 */
+            autoEnabled: boolean;
+            /**
+             * Format: int32
+             * @description 保留天數 7～365
+             */
+            retentionDays: number;
+            /**
+             * Format: int32
+             * @description 自動清理的門檻 50～95（%）
+             */
+            thresholdPercent: number;
+            /**
+             * Format: int32
+             * @description 資料庫容量 MB
+             */
+            quotaMb: number;
+        };
+        AdminCleanupResponse: {
+            config: components["schemas"]["CleanupSettings"];
+            usage: components["schemas"]["DbUsage"];
+            preview: components["schemas"]["CleanupPreview"];
+            /** @description true = 清理正在跑（後台每幾秒重新讀一次，直到變回 false） */
+            running: boolean;
+            /** @description 最後一次清理；從沒清過是 null */
+            lastRun?: components["schemas"]["CleanupRun"];
+        };
+        CleanupPreview: {
+            /**
+             * Format: date-time
+             * @description 現在清的話，會清掉這個時間以前的資料
+             */
+            cutoff: string;
+            /**
+             * Format: int64
+             * @description 會刪掉的機器人注單數（已結算的）
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 會刪掉的機器人下注、派彩流水數
+             */
+            transactions: number;
+        };
+        CleanupRun: {
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            finishedAt: string;
+            /**
+             * @description AUTO = 用量超過門檻自動清、MANUAL = 後台按「立即清理」
+             * @enum {string}
+             */
+            trigger: "AUTO" | "MANUAL";
+            /**
+             * Format: date-time
+             * @description 清掉這個時間以前的資料
+             */
+            cutoff: string;
+            /**
+             * Format: int64
+             * @description 刪掉的注單數
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 刪掉的積分流水數
+             */
+            transactions: number;
+            /**
+             * Format: int64
+             * @description 清理前的用量（bytes）
+             */
+            usedBytesBefore: number;
+            /**
+             * Format: int64
+             * @description 清理後的用量（bytes）
+             */
+            usedBytesAfter: number;
+            /** @description 失敗時的錯誤訊息（成功是 null；失敗前已經清掉的照樣算數） */
+            error?: string | null;
+            /** @description 執行的管理員帳號（自動清理是 null） */
+            by?: string | null;
+        };
+        CleanupSettings: {
+            /** @description 開著：每小時檢查一次，用量超過門檻就自動清 */
+            autoEnabled: boolean;
+            /**
+             * Format: int32
+             * @description 機器人資料保留幾天（7～365）
+             */
+            retentionDays: number;
+            /**
+             * Format: int32
+             * @description 用量到容量的幾 % 開始自動清（50～95）
+             */
+            thresholdPercent: number;
+            /**
+             * Format: int32
+             * @description 資料庫容量 MB（Atlas 免費版 512）
+             */
+            quotaMb: number;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /** @description 最後修改的管理員帳號 */
+            updatedBy?: string | null;
+        };
+        CollectionUsage: {
+            name: string;
+            /**
+             * Format: int64
+             * @description 筆數（估計值）
+             */
+            count: number;
+            /**
+             * Format: int64
+             * @description 資料大小；查不到是 null
+             */
+            size?: number | null;
+            /**
+             * Format: int64
+             * @description 索引大小；查不到是 null
+             */
+            indexSize?: number | null;
+        };
+        DbUsage: {
+            /**
+             * Format: int64
+             * @description 資料大小（未壓縮）
+             */
+            dataSize: number;
+            /**
+             * Format: int64
+             * @description 索引大小
+             */
+            indexSize: number;
+            /**
+             * Format: int64
+             * @description 磁碟上的大小（壓縮後）
+             */
+            storageSize: number;
+            /**
+             * Format: int64
+             * @description 用量 = dataSize + indexSize
+             */
+            usedBytes: number;
+            /**
+             * Format: int64
+             * @description 容量（設定的 quotaMb）
+             */
+            quotaBytes: number;
+            /**
+             * Format: double
+             * @description 用量佔容量的 %，小數 1 位
+             */
+            percent: number;
+            /** @description 各集合，由大到小 */
+            collections: components["schemas"]["CollectionUsage"][];
+        };
+        ResultAdminCleanupResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdminCleanupResponse"];
+        };
+        UpdateBotsRequest: {
+            /** @description true = 開始、false = 停止（還沒送出的下注會取消） */
+            enabled: boolean;
+            /**
+             * Format: int32
+             * @description 機器人數量 1～100
+             */
+            count: number;
+        };
+        AdminBotResponse: {
+            config: components["schemas"]["Config"];
+            status: components["schemas"]["BotStatus"];
+        };
+        BotEvent: {
+            /** Format: date-time */
+            at: string;
+            /**
+             * @description ROSTER（機器人準備好）、DAILY_BONUS（簽到）、DRAW_PLANNED（這期幾個會下注）、DRAW_TOO_LATE（離截止太近不下）、BET、SKIP_BALANCE（積分不足）、SKIP_CLOSED（已截止）、SKIP_MAINTENANCE（維護中）、SKIP_DISABLED（帳號被停用）、FAIL（其他錯誤，看 errorCode）、DRAW_DONE（這期下完）、STOPPED（停止，取消還沒送出的）
+             * @enum {string}
+             */
+            type: "ROSTER" | "DAILY_BONUS" | "DRAW_PLANNED" | "DRAW_TOO_LATE" | "BET" | "SKIP_BALANCE" | "SKIP_CLOSED" | "SKIP_MAINTENANCE" | "SKIP_DISABLED" | "FAIL" | "DRAW_DONE" | "STOPPED";
+            drawNo?: string | null;
+            username?: string | null;
+            nickname?: string | null;
+            /**
+             * Format: int64
+             * @description BET：注數；DRAW_DONE：總注數
+             */
+            lines?: number | null;
+            /**
+             * Format: int64
+             * @description BET：花了多少；DRAW_DONE：總投注額
+             */
+            amount?: number | null;
+            /**
+             * Format: int64
+             * @description BET / SKIP_BALANCE：下注後（或目前）的餘額
+             */
+            balance?: number | null;
+            /**
+             * Format: int32
+             * @description ROSTER：機器人數；DAILY_BONUS：領到的人數；DRAW_PLANNED：會下注的人數；DRAW_DONE：注單數
+             */
+            count?: number | null;
+            /**
+             * Format: int32
+             * @description FAIL 的錯誤碼
+             */
+            errorCode?: number | null;
+            /**
+             * @description BET：玩法
+             * @enum {string|null}
+             */
+            betType?: "SINGLE" | "MULTIPLE" | "BANKER" | null;
+        };
+        BotStatus: {
+            /** @description 背景工作最近 5 秒內有跑（後端用 app.scheduling.enabled=false 啟動時是 false） */
+            alive: boolean;
+            /**
+             * Format: date-time
+             * @description 最後一次跑的時間
+             */
+            lastTickAt?: string | null;
+            /**
+             * Format: int32
+             * @description 準備好的機器人數
+             */
+            rosterSize: number;
+            /** @description 這一期 */
+            currentDraw?: components["schemas"]["DrawProgress"];
+            /** @description 最近的動態，新的在前（最多 200 則） */
+            events: components["schemas"]["BotEvent"][];
+        };
+        Config: {
+            /** @description 開著：後端每秒讓機器人簽到、下注 */
+            enabled: boolean;
+            /**
+             * Format: int32
+             * @description 機器人數量（bot_001 ～ bot_{count}）
+             */
+            count: number;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            /** @description 最後修改的管理員帳號 */
+            updatedBy?: string | null;
+        };
+        DrawProgress: {
+            drawNo: string;
+            /**
+             * Format: int32
+             * @description 這期會下注的機器人
+             */
+            planned: number;
+            /**
+             * Format: int32
+             * @description 還沒輪到的
+             */
+            pending: number;
+            /**
+             * Format: int32
+             * @description 下注成功
+             */
+            placed: number;
+            /**
+             * Format: int32
+             * @description 略過（積分不足、已截止、維護中、被停用）
+             */
+            skipped: number;
+            /**
+             * Format: int32
+             * @description 失敗（其他錯誤）
+             */
+            failed: number;
+            /**
+             * Format: int64
+             * @description 注數
+             */
+            lines: number;
+            /**
+             * Format: int64
+             * @description 投注額
+             */
+            amount: number;
+        };
+        ResultAdminBotResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdminBotResponse"];
+        };
+        AnnouncementRequest: {
+            /** @description 標題（中文），去掉頭尾空白後 1–60 字 */
+            titleZh: string;
+            /** @description 標題（英文），最多 60 字；空的就顯示中文 */
+            titleEn?: string | null;
+            /** @description 內容（中文，純文字），1–1000 字 */
+            contentZh: string;
+            /** @description 內容（英文），最多 1000 字 */
+            contentEn?: string | null;
+            /**
+             * Format: date-time
+             * @description 開始顯示；不帶 = 現在
+             */
+            startAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 結束顯示（不含），要晚於 startAt（否則 40000）；不帶 = 沒有結束時間
+             */
+            endAt?: string | null;
+            /** @description 置頂；不帶 = false */
+            pinned?: boolean | null;
+        };
+        AnnouncementResponse: {
+            id: string;
+            titleZh: string;
+            titleEn?: string | null;
+            /** @description 純文字（換行用 \n），不是 HTML */
+            contentZh: string;
+            contentEn?: string | null;
+            /**
+             * Format: date-time
+             * @description 開始顯示
+             */
+            startAt: string;
+            /**
+             * Format: date-time
+             * @description 結束顯示（不含）；null = 沒有結束時間
+             */
+            endAt?: string | null;
+            /** @description 置頂 */
+            pinned: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ResultAnnouncementResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AnnouncementResponse"];
+        };
         ClaimDailyBonusResponse: {
             /**
              * Format: int64
@@ -556,6 +1767,220 @@ export interface components {
              */
             password: string;
         };
+        ResetPlayerPasswordRequest: {
+            /**
+             * @description 新密碼，8–64 個字元（跟玩家註冊的規則一樣）
+             * @example new-password-123
+             */
+            password: string;
+        };
+        ResultMapStringBoolean: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: {
+                [key: string]: boolean;
+            };
+        };
+        AdjustPointsRequest: {
+            /**
+             * Format: int64
+             * @description 調整的積分：正數是加、負數是扣；不能是 0（40000），絕對值最多 1,000,000
+             * @example 500
+             */
+            amount: number;
+            /**
+             * @description 原因（給內部看，玩家看不到），去掉頭尾空白後 1–100 個字
+             * @example 系統異常補償
+             */
+            reason: string;
+            /**
+             * @description 前端每次開啟調整視窗產生的 UUID；同一個 requestId 重送會是 40906，不會調整兩次
+             * @example 3f1c2b8e-8a4d-4c39-9a5e-0f6d1b2c3d4e
+             */
+            requestId: string;
+        };
+        AdjustPointsResponse: {
+            /**
+             * Format: int64
+             * @description 調整後的餘額
+             */
+            balance: number;
+            /** @description 這次的流水 */
+            transaction: components["schemas"]["AdminWalletTransactionResponse"];
+        };
+        AdminWalletTransactionResponse: {
+            id: string;
+            /** @enum {string} */
+            type: "SIGNUP_BONUS" | "DAILY_BONUS" | "BET" | "PAYOUT" | "ADJUSTMENT";
+            /**
+             * Format: int64
+             * @description 變動金額，收入為正、支出為負
+             */
+            amount: number;
+            /**
+             * Format: int64
+             * @description 變動後的餘額
+             */
+            balanceAfter: number;
+            /** @description 關聯的資料：註冊贈送是使用者 id、下注 / 派彩是注單 id、每日簽到是日期、調整是 requestId */
+            refId: string;
+            /** @description 調整積分的原因（其他種類是 null） */
+            note?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ResultAdjustPointsResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdjustPointsResponse"];
+        };
+        AdminLoginRequest: {
+            /**
+             * @description 管理員帳號（不分大小寫）
+             * @example admin
+             */
+            username: string;
+            /**
+             * @description 密碼
+             * @example change-me-please
+             */
+            password: string;
+        };
+        AdminResponse: {
+            /** @example 6acf47cac63fcceb21f21085 */
+            id: string;
+            /**
+             * @description 帳號（小寫）
+             * @example admin
+             */
+            username: string;
+            /**
+             * @description 顯示名稱
+             * @example Admin
+             */
+            displayName: string;
+            /**
+             * @description 角色
+             * @enum {string}
+             */
+            role: "VIEWER" | "OPERATOR" | "SUPER_ADMIN";
+            /** @description 是否啟用；停用的帳號不能登入 */
+            enabled: boolean;
+            /**
+             * Format: date-time
+             * @description 最近一次登入時間（UTC）；login 回傳的是這次登入的時間；從沒登入過是 null
+             */
+            lastLoginAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 建立時間（UTC）
+             */
+            createdAt: string;
+        };
+        ResultAdminResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdminResponse"];
+        };
+        CreateAdminRequest: {
+            /**
+             * @description 帳號，4–20 個英數字或底線，不分大小寫（存成小寫）
+             * @example ops_01
+             */
+            username: string;
+            /**
+             * @description 顯示名稱，去掉頭尾空白後 1–20 個字
+             * @example 營運小王
+             */
+            displayName: string;
+            /**
+             * @description 密碼，12–64 個字元
+             * @example a-long-password-123
+             */
+            password: string;
+            /**
+             * @description 角色
+             * @enum {string}
+             */
+            role: "VIEWER" | "OPERATOR" | "SUPER_ADMIN";
+        };
+        UpdatePlayerRequest: {
+            /** @description true = 停用（同時踢下線）、false = 重新啟用 */
+            disabled: boolean;
+        };
+        AdminPlayerResponse: {
+            id: string;
+            /** @description 帳號（小寫） */
+            username: string;
+            nickname: string;
+            /**
+             * Format: int64
+             * @description 積分餘額；沒有錢包是 0
+             */
+            balance: number;
+            /** @description 被停用：不能登入 */
+            disabled: boolean;
+            /**
+             * Format: date-time
+             * @description 停用的時間
+             */
+            disabledAt?: string | null;
+            /** @description 機器人帳號 */
+            bot: boolean;
+            /**
+             * Format: date-time
+             * @description 註冊時間
+             */
+            createdAt: string;
+        };
+        ResultAdminPlayerResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdminPlayerResponse"];
+        };
+        UpdateAdminRequest: {
+            /**
+             * @description 顯示名稱，去掉頭尾空白後 1–20 個字
+             * @example 營運小王
+             */
+            displayName?: string;
+            /**
+             * @description 角色；不能改自己的
+             * @enum {string}
+             */
+            role?: "VIEWER" | "OPERATOR" | "SUPER_ADMIN";
+            /** @description 是否啟用；不能停用自己 */
+            enabled?: boolean;
+            /**
+             * @description 重設密碼，12–64 個字元；不能用這裡改自己的
+             * @example a-new-password-456
+             */
+            password?: string;
+        };
         ResultWalletResponse: {
             /**
              * Format: int32
@@ -606,7 +2031,7 @@ export interface components {
         };
         WalletTransactionResponse: {
             /** @enum {string} */
-            type: "SIGNUP_BONUS" | "DAILY_BONUS" | "BET" | "PAYOUT";
+            type: "SIGNUP_BONUS" | "DAILY_BONUS" | "BET" | "PAYOUT" | "ADJUSTMENT";
             /**
              * Format: int64
              * @description 變動金額，收入為正、支出為負
@@ -801,6 +2226,25 @@ export interface components {
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["JackpotResponse"];
         };
+        DrawWeightRule: {
+            /**
+             * Format: int32
+             * @example 7
+             */
+            number: number;
+            /**
+             * Format: int32
+             * @description 權重（0～100；0 = 不會開出）。依權重不放回地抽 7 個球
+             * @example 20
+             */
+            weight: number;
+            /**
+             * Format: double
+             * @description 開成正碼的機率（估算值，0.2 = 20%；等機率時是 6 / 球數）
+             * @example 0.2731
+             */
+            mainChance: number;
+        };
         GameRulesResponse: {
             /**
              * Format: int32
@@ -877,6 +2321,8 @@ export interface components {
              * @example 1000
              */
             dailyBonus: number;
+            /** @description 這一期的開獎權重（號碼 1 ～ maxNumber）；null = 每個號碼機率一樣（預設）。有權重時 prizes 的中獎組合數照樣是組合數，但各組合的機率不再一樣 */
+            drawWeights?: components["schemas"]["DrawWeightRule"][] | null;
         };
         JackpotRule: {
             /**
@@ -1151,6 +2597,871 @@ export interface components {
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["CurrentDrawResponse"];
         };
+        ResultListAnnouncementResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AnnouncementResponse"][];
+        };
+        AdminTicketResponse: {
+            id: string;
+            userId: string;
+            /** @description 玩家帳號（玩家不存在時是 null） */
+            username?: string | null;
+            nickname?: string | null;
+            drawNo: string;
+            /** @enum {string} */
+            betType: "SINGLE" | "MULTIPLE" | "BANKER";
+            /**
+             * Format: int32
+             * @description 注數
+             */
+            lineCount: number;
+            /** @description 複式的選號 */
+            numbers?: number[] | null;
+            /** @description 膽拖的膽 */
+            bankers?: number[] | null;
+            /** @description 膽拖的拖 */
+            legs?: number[] | null;
+            /**
+             * Format: int64
+             * @description 投注額
+             */
+            cost: number;
+            /** @enum {string} */
+            status: "PENDING" | "LOST" | "WON" | "PAID";
+            /**
+             * Format: int64
+             * @description 獎金
+             */
+            payout: number;
+            /**
+             * Format: date-time
+             * @description 下注時間
+             */
+            createdAt: string;
+            /** Format: date-time */
+            settledAt?: string | null;
+            /** @description 每一注的號碼；只有詳情才有 */
+            lines?: number[][] | null;
+            /** @description 每一注的結果（跟 lines 同順序）；只有詳情、而且結算後才有 */
+            results?: components["schemas"]["LineResult"][] | null;
+        };
+        PageResultAdminTicketResponse: {
+            list: components["schemas"]["AdminTicketResponse"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultAdminTicketResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultAdminTicketResponse"];
+        };
+        ResultAdminTicketResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdminTicketResponse"];
+        };
+        AdminSettingsResponse: {
+            /** @description 最新的設定（下一期開放時會用的；獎勵已經生效） */
+            latest: components["schemas"]["GameSettingsResponse"];
+            /** @description 目前這一期 */
+            currentDraw: components["schemas"]["CurrentDraw"];
+            /** @description 結構性的設定：只能改 application.properties，後台唯讀 */
+            structural: components["schemas"]["Structural"];
+        };
+        CurrentDraw: {
+            drawNo: string;
+            /**
+             * Format: int32
+             * @description 這一期用的設定版本；跟 latest.version 不同時，表示新設定要等下一期才生效
+             */
+            settingsVersion: number;
+        };
+        ResultAdminSettingsResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdminSettingsResponse"];
+        };
+        Structural: {
+            /**
+             * Format: int32
+             * @description 球數（1 ~ maxNumber）
+             */
+            maxNumber: number;
+            /**
+             * Format: int64
+             * @description 每注積分
+             */
+            pointsPerBet: number;
+            /**
+             * Format: int64
+             * @description 每幾秒開一期
+             */
+            drawIntervalSeconds: number;
+            /**
+             * Format: int64
+             * @description 開獎前幾秒截止下注
+             */
+            bettingCutoffSeconds: number;
+        };
+        PageResultGameSettingsResponse: {
+            list: components["schemas"]["GameSettingsResponse"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultGameSettingsResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultGameSettingsResponse"];
+        };
+        DrawReportRow: {
+            drawNo: string;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED" | "DRAWN" | "SETTLED";
+            /**
+             * Format: date-time
+             * @description 預定開獎時間
+             */
+            drawAt: string;
+            /** @description 開出的順序；還沒開獎是 null */
+            numbers?: number[] | null;
+            /** Format: int32 */
+            specialNumber?: number | null;
+            /** Format: int64 */
+            tickets: number;
+            /** Format: int64 */
+            lines: number;
+            /** Format: int64 */
+            betAmount: number;
+            /**
+             * Format: int64
+             * @description 已判獎的獎金
+             */
+            payout: number;
+            /**
+             * Format: int64
+             * @description 投注額 − 派彩
+             */
+            profit: number;
+            /**
+             * Format: int32
+             * @description 中獎人數；結算完才有
+             */
+            winnerCount?: number | null;
+            /**
+             * Format: int64
+             * @description 頭獎彩池；結算完才有
+             */
+            poolAmount?: number | null;
+            /**
+             * Format: int32
+             * @description 頭獎注數
+             */
+            jackpotWinners?: number | null;
+            /**
+             * Format: int64
+             * @description 滾入下一期
+             */
+            jackpotRollover?: number | null;
+            /**
+             * Format: int32
+             * @description 這一期用的遊戲設定版本
+             */
+            settingsVersion: number;
+        };
+        PageResultDrawReportRow: {
+            list: components["schemas"]["DrawReportRow"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultDrawReportRow: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultDrawReportRow"];
+        };
+        DailyReportResponse: {
+            /**
+             * @description 分天用的時區
+             * @example Asia/Taipei
+             */
+            timezone: string;
+            /**
+             * Format: date
+             * @description 第一天（含）
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description 最後一天（含）
+             */
+            to: string;
+            /** @description 每天一筆，由舊到新；沒有資料的天數字是 0 */
+            days: components["schemas"]["Day"][];
+            /** @description 整個區間的合計；bettors 是整段去重，不是每天加總 */
+            totals: components["schemas"]["Totals"];
+        };
+        Day: {
+            /** @example 2026-12-29 */
+            date: string;
+            /**
+             * Format: int64
+             * @description 投注額
+             */
+            betAmount: number;
+            /**
+             * Format: int64
+             * @description 派彩
+             */
+            payout: number;
+            /**
+             * Format: int64
+             * @description 系統盈虧 = 投注額 − 派彩
+             */
+            profit: number;
+            /**
+             * Format: double
+             * @description 回收率 = 派彩 ÷ 投注額；沒有投注是 null
+             */
+            payoutRatio?: number | null;
+            /**
+             * Format: int64
+             * @description 註冊贈送
+             */
+            signupBonus: number;
+            /**
+             * Format: int64
+             * @description 每日簽到
+             */
+            dailyBonus: number;
+            /**
+             * Format: int64
+             * @description 後台手動調整（淨額）
+             */
+            adjustment: number;
+            /**
+             * Format: int64
+             * @description 新註冊
+             */
+            newUsers: number;
+            /**
+             * Format: int64
+             * @description 下注人數（當天去重）
+             */
+            bettors: number;
+            /**
+             * Format: int64
+             * @description 注單數
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 注數
+             */
+            lines: number;
+        };
+        ResultDailyReportResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["DailyReportResponse"];
+        };
+        Totals: {
+            /** Format: int64 */
+            betAmount: number;
+            /** Format: int64 */
+            payout: number;
+            /** Format: int64 */
+            profit: number;
+            /** Format: double */
+            payoutRatio?: number | null;
+            /** Format: int64 */
+            signupBonus: number;
+            /** Format: int64 */
+            dailyBonus: number;
+            /** Format: int64 */
+            adjustment: number;
+            /** Format: int64 */
+            newUsers: number;
+            /**
+             * Format: int64
+             * @description 整段區間的下注人數（去重）
+             */
+            bettors: number;
+            /** Format: int64 */
+            tickets: number;
+            /** Format: int64 */
+            lines: number;
+        };
+        PageResultAdminPlayerResponse: {
+            list: components["schemas"]["AdminPlayerResponse"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultAdminPlayerResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultAdminPlayerResponse"];
+        };
+        AdminPlayerDetailResponse: {
+            player: components["schemas"]["AdminPlayerResponse"];
+            /** @description 目前有登入中的 session */
+            online: boolean;
+            /**
+             * Format: int64
+             * @description 累計注單數
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 累計投注額
+             */
+            betAmount: number;
+            /**
+             * Format: int64
+             * @description 累計獎金（已判獎）
+             */
+            payout: number;
+            /**
+             * Format: date-time
+             * @description 最後一次下注
+             */
+            lastBetAt?: string | null;
+        };
+        ResultAdminPlayerDetailResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdminPlayerDetailResponse"];
+        };
+        PageResultAdminWalletTransactionResponse: {
+            list: components["schemas"]["AdminWalletTransactionResponse"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultAdminWalletTransactionResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultAdminWalletTransactionResponse"];
+        };
+        AdminDrawResponse: {
+            /** @example 20261229-0123 */
+            drawNo: string;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED" | "DRAWN" | "SETTLED";
+            /** Format: date-time */
+            openAt: string;
+            /**
+             * Format: date-time
+             * @description 截止下注
+             */
+            closeAt: string;
+            /**
+             * Format: date-time
+             * @description 預定開獎時間
+             */
+            drawAt: string;
+            /**
+             * Format: date-time
+             * @description 實際開獎時間
+             */
+            drawnAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 結算完成時間
+             */
+            settledAt?: string | null;
+            /** @description 6 個正碼（開出的順序）；還沒開獎是 null */
+            numbers?: number[] | null;
+            /** Format: int32 */
+            specialNumber?: number | null;
+            /**
+             * Format: int64
+             * @description 注單數
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 注數
+             */
+            lines: number;
+            /**
+             * Format: int64
+             * @description 投注額
+             */
+            betAmount: number;
+            /**
+             * Format: int64
+             * @description 派彩（已判獎的獎金）
+             */
+            payout: number;
+            /**
+             * Format: int32
+             * @description 中獎人數；結算完才有
+             */
+            winnerCount?: number | null;
+            /** @description 卡住：過了開獎時間 1 分鐘還沒開獎，或開獎後 1 分鐘還沒結算完 */
+            stuck: boolean;
+            /** @description true = 號碼是後台指定的（只有本機測試） */
+            manualNumbers: boolean;
+        };
+        PageResultAdminDrawResponse: {
+            list: components["schemas"]["AdminDrawResponse"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultAdminDrawResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultAdminDrawResponse"];
+        };
+        AdminDrawDetailResponse: {
+            draw: components["schemas"]["AdminDrawResponse"];
+            /**
+             * Format: int64
+             * @description 這期的頭獎彩池（結算後才有）
+             */
+            poolAmount?: number | null;
+            /**
+             * Format: int32
+             * @description 頭獎注數（結算後才有）
+             */
+            jackpotWinners?: number | null;
+            /**
+             * Format: int64
+             * @description 滾入下一期的金額（結算後才有）
+             */
+            jackpotRollover?: number | null;
+            /** @description 各獎級，頭獎到七獎（結算後才有，否則是空陣列） */
+            tiers: components["schemas"]["TierWinners"][];
+            /** @description 各玩法 */
+            betTypes: components["schemas"]["BetTypeStat"][];
+        };
+        BetTypeStat: {
+            /** @enum {string} */
+            betType: "SINGLE" | "MULTIPLE" | "BANKER";
+            /**
+             * Format: int64
+             * @description 注單數
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 注數
+             */
+            lines: number;
+            /**
+             * Format: int64
+             * @description 投注額（積分）
+             */
+            amount: number;
+        };
+        ResultAdminDrawDetailResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["AdminDrawDetailResponse"];
+        };
+        OverridesResponse: {
+            /** @description 還沒開獎的指定 */
+            overrides: components["schemas"]["Override"][];
+            /** @description 目前這期和接下來幾期的期號（目前這期已截止時從下一期開始） */
+            upcoming: string[];
+            /**
+             * Format: int32
+             * @description 球數（號碼 1 ～ maxNumber）
+             */
+            maxNumber: number;
+        };
+        ResultOverridesResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["OverridesResponse"];
+        };
+        DashboardTrendResponse: {
+            /**
+             * @description 分天用的時區（IANA）
+             * @example Asia/Taipei
+             */
+            timezone: string;
+            /** @description 由舊到新，每天一筆（沒有資料的天也有，數字是 0）；最後一筆是今天（還沒過完） */
+            days: components["schemas"]["Day"][];
+        };
+        ResultDashboardTrendResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["DashboardTrendResponse"];
+        };
+        DashboardSummaryResponse: {
+            /**
+             * Format: date-time
+             * @description 統計區間起（含）
+             */
+            from: string;
+            /**
+             * Format: date-time
+             * @description 統計區間迄（不含）
+             */
+            to: string;
+            /**
+             * Format: int64
+             * @description 投注額（BET 流水，正數）
+             */
+            betAmount: number;
+            /**
+             * Format: int64
+             * @description 派彩（PAYOUT 流水）
+             */
+            payout: number;
+            /**
+             * Format: int64
+             * @description 系統盈虧 = 投注額 − 派彩（正數是系統賺）
+             */
+            profit: number;
+            /**
+             * Format: double
+             * @description 回收率 = 派彩 ÷ 投注額（0.85 = 85%）；沒有投注時是 null
+             */
+            payoutRatio?: number | null;
+            /**
+             * Format: int64
+             * @description 發出的註冊獎勵
+             */
+            signupBonus: number;
+            /**
+             * Format: int64
+             * @description 發出的每日簽到獎勵
+             */
+            dailyBonus: number;
+            /**
+             * Format: int64
+             * @description 後台手動調整的淨額（加的減掉扣的）
+             */
+            adjustment: number;
+            /**
+             * Format: int64
+             * @description 新註冊人數
+             */
+            newUsers: number;
+            /**
+             * Format: int64
+             * @description 下注人數（去重）
+             */
+            bettors: number;
+            /**
+             * Format: int64
+             * @description 注單數
+             */
+            tickets: number;
+            /**
+             * Format: int64
+             * @description 注數（複式、膽拖展開後）
+             */
+            lines: number;
+            /** @description 各玩法（依注單的下注時間） */
+            betTypes: components["schemas"]["BetTypeStat"][];
+            /** @description 目前這期的頭獎彩池（跟統計區間無關） */
+            jackpot: components["schemas"]["JackpotResponse"];
+        };
+        ResultDashboardSummaryResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["DashboardSummaryResponse"];
+        };
+        AuditLogResponse: {
+            id: string;
+            /**
+             * Format: date-time
+             * @description 發生時間（UTC）
+             */
+            at: string;
+            /**
+             * @description 動作代碼（翻譯在前端）
+             * @enum {string}
+             */
+            action: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "DRAW_WEIGHTS_UPDATE" | "DRAW_OVERRIDE_SET" | "DRAW_OVERRIDE_DELETE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE" | "CLEANUP_UPDATE" | "CLEANUP_RUN";
+            /** @description 是否成功 */
+            success: boolean;
+            /**
+             * Format: int32
+             * @description 失敗時的錯誤碼
+             */
+            errorCode?: number | null;
+            /** @description 操作者 id；登入失敗時是 null */
+            actorId?: string | null;
+            /** @description 操作者帳號（當時的快照）；登入失敗時是輸入的帳號 */
+            actorUsername?: string | null;
+            /** @description 被操作的對象 id */
+            targetId?: string | null;
+            /** @description 操作內容（依動作不同；不含密碼） */
+            detail?: {
+                [key: string]: unknown;
+            } | null;
+            ip?: string | null;
+            userAgent?: string | null;
+        };
+        PageResultAuditLogResponse: {
+            list: components["schemas"]["AuditLogResponse"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultAuditLogResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultAuditLogResponse"];
+        };
+        PageResultAnnouncementResponse: {
+            list: components["schemas"]["AnnouncementResponse"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultAnnouncementResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultAnnouncementResponse"];
+        };
+        PageResultAdminResponse: {
+            list: components["schemas"]["AdminResponse"][];
+            /**
+             * Format: int64
+             * @description 總筆數
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description 第幾頁,從 1 開始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 每頁筆數
+             */
+            size: number;
+        };
+        ResultPageResultAdminResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["PageResultAdminResponse"];
+        };
+        ResultBoolean: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -1160,6 +3471,302 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminSettingsResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultGameSettingsResponse"];
+                };
+            };
+        };
+    };
+    updateDrawWeights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDrawWeightsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultGameSettingsResponse"];
+                };
+            };
+        };
+    };
+    maintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultMaintenanceResponse"];
+                };
+            };
+        };
+    };
+    updateMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMaintenanceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultMaintenanceResponse"];
+                };
+            };
+        };
+    };
+    set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drawNo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetOverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultOverride"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drawNo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultBoolean"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminCleanupResponse"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCleanupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminCleanupResponse"];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminBotResponse"];
+                };
+            };
+        };
+    };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBotsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminBotResponse"];
+                };
+            };
+        };
+    };
+    update_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAnnouncementResponse"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultVoid"];
+                };
+            };
+        };
+    };
     dailyBonus: {
         parameters: {
             query?: never;
@@ -1315,6 +3922,312 @@ export interface operations {
             };
         };
     };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPlayerPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultMapStringBoolean"];
+                };
+            };
+        };
+    };
+    kick: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultMapStringBoolean"];
+                };
+            };
+        };
+    };
+    adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustPointsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdjustPointsResponse"];
+                };
+            };
+        };
+    };
+    run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminCleanupResponse"];
+                };
+            };
+        };
+    };
+    logout_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultVoid"];
+                };
+            };
+        };
+    };
+    login_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminResponse"];
+                };
+            };
+        };
+    };
+    announcements: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultAnnouncementResponse"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAnnouncementResponse"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultAdminResponse"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAdminRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminResponse"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminPlayerDetailResponse"];
+                };
+            };
+        };
+    };
+    update_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlayerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminPlayerResponse"];
+                };
+            };
+        };
+    };
+    update_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAdminRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminResponse"];
+                };
+            };
+        };
+    };
     balance: {
         parameters: {
             query?: never;
@@ -1354,6 +4267,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResultPageResultWalletTransactionResponse"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultMaintenanceResponse"];
                 };
             };
         };
@@ -1543,6 +4476,545 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResultUserResponse"];
+                };
+            };
+        };
+    };
+    announcements_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultListAnnouncementResponse"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                /** @description 玩家 id */
+                userId?: string;
+                /** @description 期數 */
+                drawNo?: string;
+                status?: "PENDING" | "LOST" | "WON" | "PAID";
+                betType?: "SINGLE" | "MULTIPLE" | "BANKER";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultAdminTicketResponse"];
+                };
+            };
+        };
+    };
+    detail_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminTicketResponse"];
+                };
+            };
+        };
+    };
+    history_1: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultGameSettingsResponse"];
+                };
+            };
+        };
+    };
+    draws: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                tz?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultDrawReportRow"];
+                };
+            };
+        };
+    };
+    daily: {
+        parameters: {
+            query: {
+                /** @description 第一天，例如 2026-12-01 */
+                from: string;
+                /** @description 最後一天（含） */
+                to: string;
+                /**
+                 * @description IANA 時區
+                 * @example Asia/Taipei
+                 */
+                tz?: string;
+                /** @description true = 不算機器人 */
+                excludeBots?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultDailyReportResponse"];
+                };
+            };
+        };
+    };
+    search_1: {
+        parameters: {
+            query?: {
+                /** @description 帳號開頭、暱稱包含（不分大小寫），或完整的使用者 id */
+                keyword?: string;
+                /** @description true = 只看停用的、false = 只看啟用的；不帶 = 全部 */
+                disabled?: boolean;
+                /** @description true = 只看機器人、false = 只看真人；不帶 = 全部 */
+                bot?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultAdminPlayerResponse"];
+                };
+            };
+        };
+    };
+    transactions_1: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultAdminWalletTransactionResponse"];
+                };
+            };
+        };
+    };
+    tickets: {
+        parameters: {
+            query?: {
+                userId?: string;
+                drawNo?: string;
+                status?: "PENDING" | "LOST" | "WON" | "PAID";
+                betType?: "SINGLE" | "MULTIPLE" | "BANKER";
+                tz?: string;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv（UTF-8 含 BOM）；失敗時是一般的 { code, msg, data } JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    players: {
+        parameters: {
+            query?: {
+                keyword?: string;
+                disabled?: boolean;
+                bot?: boolean;
+                tz?: string;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv（UTF-8 含 BOM）；失敗時是一般的 { code, msg, data } JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    playerTransactions: {
+        parameters: {
+            query?: {
+                tz?: string;
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv（UTF-8 含 BOM）；失敗時是一般的 { code, msg, data } JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    drawReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                tz?: string;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv（UTF-8 含 BOM）；失敗時是一般的 { code, msg, data } JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    dailyReport: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                tz?: string;
+                lang?: string;
+                excludeBots?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv（UTF-8 含 BOM）；失敗時是一般的 { code, msg, data } JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    auditLogs: {
+        parameters: {
+            query?: {
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "DRAW_WEIGHTS_UPDATE" | "DRAW_OVERRIDE_SET" | "DRAW_OVERRIDE_DELETE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE" | "CLEANUP_UPDATE" | "CLEANUP_RUN";
+                actorId?: string;
+                success?: boolean;
+                /** @description 起（含），UTC ISO */
+                from?: string;
+                /** @description 迄（不含），UTC ISO */
+                to?: string;
+                tz?: string;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv（UTF-8 含 BOM）；失敗時是一般的 { code, msg, data } JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "CLOSED" | "DRAWN" | "SETTLED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultAdminDrawResponse"];
+                };
+            };
+        };
+    };
+    detail_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drawNo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminDrawDetailResponse"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultOverridesResponse"];
+                };
+            };
+        };
+    };
+    trend: {
+        parameters: {
+            query?: {
+                /** @description 天數，1～90（超出會被夾到範圍內） */
+                days?: number;
+                /**
+                 * @description 分天用的時區（IANA，例如 Asia/Taipei）；不合法是 40001
+                 * @example Asia/Taipei
+                 */
+                tz?: string;
+                /** @description true = 不算機器人 */
+                excludeBots?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultDashboardTrendResponse"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query: {
+                /** @description 起（含），UTC ISO */
+                from: string;
+                /** @description 迄（不含），UTC ISO */
+                to: string;
+                /** @description true = 不算機器人（流水、注單、註冊） */
+                excludeBots?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultDashboardSummaryResponse"];
+                };
+            };
+        };
+    };
+    me_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultAdminResponse"];
+                };
+            };
+        };
+    };
+    search_2: {
+        parameters: {
+            query?: {
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "DRAW_WEIGHTS_UPDATE" | "DRAW_OVERRIDE_SET" | "DRAW_OVERRIDE_DELETE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE" | "CLEANUP_UPDATE" | "CLEANUP_RUN";
+                /** @description 操作者 id */
+                actorId?: string;
+                success?: boolean;
+                /** @description 起（含），UTC ISO，例如 2026-12-29T00:00:00Z */
+                from?: string;
+                /** @description 迄（不含），UTC ISO */
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultPageResultAuditLogResponse"];
                 };
             };
         };

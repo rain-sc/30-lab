@@ -15,3 +15,7 @@ export const listSettingsHistory = (page: number, size: number) =>
 /** 存成新的版本：獎金、下注上限下一期才生效，獎勵立刻生效 */
 export const updateSettings = (body: UpdateSettingsRequest) =>
   request<GameSettings>({ method: "PUT", url: "/admin/settings", data: body });
+
+/** 開獎權重存成新版本（其他設定沿用），下一期開始生效、公開在遊戲規則頁；null = 恢復等機率 */
+export const updateDrawWeights = (weights: number[] | null) =>
+  request<GameSettings>({ method: "PUT", url: "/admin/settings/draw-weights", data: { weights } });

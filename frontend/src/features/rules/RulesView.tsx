@@ -2,9 +2,10 @@
 
 import type { ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
+import { Ball } from "@/components/Ball";
 import { Button } from "@/components/ui/Button";
 import { JackpotAmount } from "@/features/draw/JackpotAmount";
-import { useGameRulesQuery, type GameRules, type PrizeRule } from "@/features/draw/rules";
+import { useGameRulesQuery, type DrawWeightRule, type GameRules, type PrizeRule } from "@/features/draw/rules";
 import { REVEAL_MS } from "@/features/draw/stage/timeline";
 import { useApiErrorText } from "@/lib/api/useApiErrorText";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,7 @@ export function RulesView() {
         <>
           <Steps rules={rules} />
           <PrizeTable rules={rules} />
+          {rules.drawWeights && <DrawWeights rules={rules} weights={rules.drawWeights} />}
           <div className={cn("grid gap-4 md:grid-cols-2", FADE_UP, "[animation-delay:160ms]")}>
             <JackpotRules rules={rules} />
             <Timeline rules={rules} />
@@ -167,6 +169,7 @@ function PrizeTable({ rules }: { rules: GameRules }) {
           })}
         </tbody>
       </table>
+      {rules.drawWeights && <p className="m-0 px-1 pt-3 text-xs text-gold md:px-3 md:text-[13px]">{t("weightedOddsNote")}</p>}
       <p className="m-0 px-1 pt-3 text-xs text-muted md:px-3 md:text-[13px]">
         {t.rich("anyPrize", {
           odds: odds(anyCombos),
@@ -175,6 +178,42 @@ function PrizeTable({ rules }: { rules: GameRules }) {
           b: (chunks: ReactNode) => <b className="text-fg">{chunks}</b>,
         })}
       </p>
+    </section>
+  );
+}
+
+/**
+ * 開獎權重（後台有設定時才有）：公開每個號碼的權重和「開成正碼」的機率，讓玩家知道這期不是等機率。
+ * 機率是後端估算的值；等機率時每個號碼是 pickCount / maxNumber。
+ */
+function DrawWeights({ rules, weights }: { rules: GameRules; weights: DrawWeightRule[] }) {
+  const t = useTranslations("Rules");
+  const format = useFormatter();
+  const uniform = rules.pickCount / rules.maxNumber;
+  const pct = (v: number) => format.number(v, { style: "percent", maximumFractionDigits: 1 });
+  return (
+    <section aria-labelledby="weights-title" className={cn(CARD, "flex flex-col gap-3 px-3.5 py-4 md:px-6 md:py-5.5", FADE_UP, "[animation-delay:130ms]")}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 md:px-3">
+        <h2 id="weights-title" className="m-0 text-base md:text-lg">{t("weightsTitle")}</h2>
+        <span className="text-xs text-muted md:text-[13px]">{t("weightsUniform", { percent: pct(uniform) })}</span>
+      </div>
+      <p className="m-0 px-1 text-[13px] leading-relaxed text-fg-soft md:px-3 md:text-sm">{t("weightsIntro")}</p>
+      <ul className="m-0 grid list-none grid-cols-5 gap-2 p-0 sm:grid-cols-6 md:grid-cols-10">
+        {weights.map((w) => (
+          <li key={w.number} className={cn("flex flex-col items-center gap-1 rounded-lg border border-line py-2", w.weight === 0 && "opacity-40")}>
+            <Ball number={w.number} size="sm" />
+            <span className="text-[11px] text-muted">{t("weightValue", { weight: w.weight })}</span>
+            <span
+              className={cn(
+                "font-num text-xs font-bold tabular-nums",
+                w.mainChance > uniform + 0.01 ? "text-danger" : w.mainChance < uniform - 0.01 ? "text-sky-400" : "text-fg-soft",
+              )}
+            >
+              {pct(w.mainChance)}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

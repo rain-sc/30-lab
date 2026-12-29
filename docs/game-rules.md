@@ -8,7 +8,7 @@
 |---|---|---|
 | 選號 | 1~30 選 6 個不重複的號碼；支援「機選」 | `app.game.max-number` |
 | 每注 | 10 積分 | `app.game.points-per-bet` |
-| 開獎 | 不放回抽出 6 個正碼 + 1 個特別號碼（`SecureRandom`） | — |
+| 開獎 | 不放回抽出 6 個正碼 + 1 個特別號碼（`SecureRandom`）。預設等機率；後台可以設**開獎權重**（下一期生效，公開在規則頁），見 [admin.md「開獎權重」](admin.md#開獎權重與指定號碼已完成) | 權重：後台 |
 | 每期間隔 | 5 分鐘 | `app.game.draw-interval` |
 | 截止下注 | 開獎前 15 秒 | `app.game.betting-cutoff` |
 | 一注只中最高獎級 | 中 5 個 + 特別號碼只算二獎，不再算三獎 | — |

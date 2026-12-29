@@ -22,6 +22,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/settings/draw-weights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 開獎權重存成新的版本（其他設定沿用），下一期開始生效、公開在 GET /api/game/rules。長度、範圍不合理是 40004 */
+        put: operations["updateDrawWeights"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/maintenance": {
         parameters: {
             query?: never;
@@ -35,6 +52,24 @@ export interface paths {
         put: operations["updateMaintenance"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/draw-overrides/{drawNo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 指定這一期的號碼（再指定就覆蓋）；號碼不合理 40000，已經開獎 40903 */
+        put: operations["set"];
+        post?: never;
+        /** 取消指定（回傳有沒有刪到） */
+        delete: operations["delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -88,7 +123,7 @@ export interface paths {
         put: operations["update_3"];
         post?: never;
         /** 刪除公告 */
-        delete: operations["delete"];
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -830,6 +865,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/draw-overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 還沒開獎的指定、接下來可以指定的期號 */
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/dashboard/trend": {
         parameters: {
             query?: never;
@@ -994,6 +1046,8 @@ export interface components {
             prizes: components["schemas"]["PrizeTable"];
             betting: components["schemas"]["BettingLimits"];
             bonuses: components["schemas"]["Bonuses"];
+            /** @description 開獎權重（index 0 是號碼 1，0～100）；null = 等機率 */
+            drawWeights?: number[] | null;
             /** Format: date-time */
             createdAt: string;
             /** @description 建立的管理員帳號；version 1（從設定檔建的）是 null */
@@ -1009,6 +1063,10 @@ export interface components {
             msg: string;
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["GameSettingsResponse"];
+        };
+        UpdateDrawWeightsRequest: {
+            /** @description 每個號碼的權重（index 0 是號碼 1；長度 = 球數；0～100，至少 7 個大於 0）。null 或全部一樣 = 恢復等機率 */
+            weights?: number[] | null;
         };
         UpdateMaintenanceRequest: {
             /** @description true = 開始維護（停止下注） */
@@ -1041,6 +1099,36 @@ export interface components {
             msg: string;
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["MaintenanceResponse"];
+        };
+        SetOverrideRequest: {
+            /** @description 6 個正碼 */
+            numbers: number[];
+            /**
+             * Format: int32
+             * @description 特別號碼（不能跟正碼重複）
+             */
+            specialNumber: number;
+        };
+        Override: {
+            /** @example 20261229-0123 */
+            drawNo: string;
+            /** @description 6 個正碼，由小到大 */
+            numbers: number[];
+            /** Format: int32 */
+            specialNumber: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ResultOverride: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["Override"];
         };
         UpdateCleanupRequest: {
             /** @description 自動清理開關 */
@@ -2138,6 +2226,25 @@ export interface components {
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["JackpotResponse"];
         };
+        DrawWeightRule: {
+            /**
+             * Format: int32
+             * @example 7
+             */
+            number: number;
+            /**
+             * Format: int32
+             * @description 權重（0～100；0 = 不會開出）。依權重不放回地抽 7 個球
+             * @example 20
+             */
+            weight: number;
+            /**
+             * Format: double
+             * @description 開成正碼的機率（估算值，0.2 = 20%；等機率時是 6 / 球數）
+             * @example 0.2731
+             */
+            mainChance: number;
+        };
         GameRulesResponse: {
             /**
              * Format: int32
@@ -2214,6 +2321,8 @@ export interface components {
              * @example 1000
              */
             dailyBonus: number;
+            /** @description 這一期的開獎權重（號碼 1 ～ maxNumber）；null = 每個號碼機率一樣（預設）。有權重時 prizes 的中獎組合數照樣是組合數，但各組合的機率不再一樣 */
+            drawWeights?: components["schemas"]["DrawWeightRule"][] | null;
         };
         JackpotRule: {
             /**
@@ -3015,6 +3124,8 @@ export interface components {
             winnerCount?: number | null;
             /** @description 卡住：過了開獎時間 1 分鐘還沒開獎，或開獎後 1 分鐘還沒結算完 */
             stuck: boolean;
+            /** @description true = 號碼是後台指定的（只有本機測試） */
+            manualNumbers: boolean;
         };
         PageResultAdminDrawResponse: {
             list: components["schemas"]["AdminDrawResponse"][];
@@ -3096,6 +3207,28 @@ export interface components {
             msg: string;
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["AdminDrawDetailResponse"];
+        };
+        OverridesResponse: {
+            /** @description 還沒開獎的指定 */
+            overrides: components["schemas"]["Override"][];
+            /** @description 目前這期和接下來幾期的期號（目前這期已截止時從下一期開始） */
+            upcoming: string[];
+            /**
+             * Format: int32
+             * @description 球數（號碼 1 ～ maxNumber）
+             */
+            maxNumber: number;
+        };
+        ResultOverridesResponse: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: components["schemas"]["OverridesResponse"];
         };
         DashboardTrendResponse: {
             /**
@@ -3210,7 +3343,7 @@ export interface components {
              * @description 動作代碼（翻譯在前端）
              * @enum {string}
              */
-            action: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE" | "CLEANUP_UPDATE" | "CLEANUP_RUN";
+            action: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "DRAW_WEIGHTS_UPDATE" | "DRAW_OVERRIDE_SET" | "DRAW_OVERRIDE_DELETE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE" | "CLEANUP_UPDATE" | "CLEANUP_RUN";
             /** @description 是否成功 */
             success: boolean;
             /**
@@ -3318,6 +3451,17 @@ export interface components {
             /** @description 回應資料；沒有資料時是 null */
             data: components["schemas"]["PageResultAdminResponse"];
         };
+        ResultBoolean: {
+            /**
+             * Format: int32
+             * @description 0 表示成功，失敗時是 5 位數錯誤碼
+             */
+            code: number;
+            /** @description 給開發看的說明，不直接顯示給使用者 */
+            msg: string;
+            /** @description 回應資料；沒有資料時是 null */
+            data: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -3357,6 +3501,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultGameSettingsResponse"];
+                };
+            };
+        };
+    };
+    updateDrawWeights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDrawWeightsRequest"];
             };
         };
         responses: {
@@ -3411,6 +3579,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResultMaintenanceResponse"];
+                };
+            };
+        };
+    };
+    set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drawNo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetOverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultOverride"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drawNo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultBoolean"];
                 };
             };
         };
@@ -3529,7 +3745,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4602,7 +4818,7 @@ export interface operations {
     auditLogs: {
         parameters: {
             query?: {
-                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE" | "CLEANUP_UPDATE" | "CLEANUP_RUN";
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "DRAW_WEIGHTS_UPDATE" | "DRAW_OVERRIDE_SET" | "DRAW_OVERRIDE_DELETE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE" | "CLEANUP_UPDATE" | "CLEANUP_RUN";
                 actorId?: string;
                 success?: boolean;
                 /** @description 起（含），UTC ISO */
@@ -4671,6 +4887,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResultAdminDrawDetailResponse"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResultOverridesResponse"];
                 };
             };
         };
@@ -4755,7 +4991,7 @@ export interface operations {
     search_2: {
         parameters: {
             query?: {
-                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE" | "CLEANUP_UPDATE" | "CLEANUP_RUN";
+                action?: "ADMIN_LOGIN" | "ADMIN_CREATE" | "ADMIN_UPDATE" | "PLAYER_UPDATE" | "PLAYER_KICK" | "PLAYER_ADJUST_POINTS" | "PLAYER_RESET_PASSWORD" | "SETTINGS_UPDATE" | "DRAW_WEIGHTS_UPDATE" | "DRAW_OVERRIDE_SET" | "DRAW_OVERRIDE_DELETE" | "MAINTENANCE_UPDATE" | "ANNOUNCEMENT_CREATE" | "ANNOUNCEMENT_UPDATE" | "ANNOUNCEMENT_DELETE" | "EXPORT_CSV" | "BOTS_UPDATE" | "CLEANUP_UPDATE" | "CLEANUP_RUN";
                 /** @description 操作者 id */
                 actorId?: string;
                 success?: boolean;

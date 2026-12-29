@@ -31,7 +31,10 @@ public record AdminDrawResponse(
         @Schema(description = "中獎人數；結算完才有", requiredMode = NOT_REQUIRED, nullable = true) Integer winnerCount,
 
         @Schema(description = "卡住：過了開獎時間 1 分鐘還沒開獎，或開獎後 1 分鐘還沒結算完", requiredMode = REQUIRED)
-        boolean stuck) {
+        boolean stuck,
+
+        @Schema(description = "true = 號碼是後台指定的（只有本機測試）", requiredMode = REQUIRED)
+        boolean manualNumbers) {
 
     /** 超過這麼久還沒前進到下一個狀態就算卡住（正常是每秒對帳一次，幾秒內就會完成） */
     public static final Duration STUCK_AFTER = Duration.ofMinutes(1);
@@ -40,7 +43,8 @@ public record AdminDrawResponse(
         Integer winners = draw.getPrizeSummary() == null ? null : draw.getPrizeSummary().winnerCount();
         return new AdminDrawResponse(draw.getDrawNo(), draw.getStatus(), draw.getOpenAt(), draw.getCloseAt(),
                 draw.getDrawAt(), draw.getDrawnAt(), draw.getSettledAt(), draw.getNumbers(), draw.getSpecialNumber(),
-                stat.tickets(), stat.lines(), stat.betAmount(), stat.payout(), winners, isStuck(draw, now));
+                stat.tickets(), stat.lines(), stat.betAmount(), stat.payout(), winners, isStuck(draw, now),
+                Boolean.TRUE.equals(draw.getManualNumbers()));
     }
 
     static boolean isStuck(Draw draw, Instant now) {

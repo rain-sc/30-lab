@@ -37,6 +37,9 @@ public class Draw {
 
     private Integer specialNumber;
 
+    /** true = 號碼是後台指定的（只有本機 / 測試環境才能指定，見 DrawOverrideService）；隨機開出的是 null */
+    private Boolean manualNumbers;
+
     private Instant drawnAt;
 
     private Long poolAmount;

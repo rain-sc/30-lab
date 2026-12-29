@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.NOT_REQUIRED;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 public record GameRulesResponse(
@@ -47,5 +48,9 @@ public record GameRulesResponse(
         long signupBonus,
 
         @Schema(description = "每日簽到贈送的積分", requiredMode = REQUIRED, example = "1000")
-        long dailyBonus) {
+        long dailyBonus,
+
+        @Schema(description = "這一期的開獎權重（號碼 1 ～ maxNumber）；null = 每個號碼機率一樣（預設）。"
+                + "有權重時 prizes 的中獎組合數照樣是組合數，但各組合的機率不再一樣", requiredMode = NOT_REQUIRED, nullable = true)
+        List<DrawWeightRule> drawWeights) {
 }

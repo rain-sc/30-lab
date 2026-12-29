@@ -101,12 +101,63 @@ public class GameSettingsService {
      */
     public GameSettings update(PrizeTable prizes, BettingLimits betting, Bonuses bonuses, String adminId) {
         validate(prizes, betting);
-        for (int attempt = 1; ; attempt++) {
-            GameSettings next = new GameSettings();
-            next.setVersion(reloadLatest().getVersion() + 1);
+        // 開獎權重沿用最新的版本（另外用 updateDrawWeights 改）
+        return insertNext(latest -> {
+            GameSettings next = copy(latest);
             next.setPrizes(prizes);
             next.setBetting(betting);
             next.setBonuses(bonuses);
+            return next;
+        }, adminId);
+    }
+
+    /**
+     * 開獎權重存成新的版本（獎金、下注上限、獎勵沿用最新的版本）；新開的一期才會用。
+     * weights 是 null 或全部一樣 = 等機率（存成 null）。長度要等於球數、每個 0～{@value #MAX_WEIGHT}、至少 7 個大於 0，否則 40004。
+     */
+    public GameSettings updateDrawWeights(List<Integer> weights, String adminId) {
+        List<Integer> normalized = normalizeWeights(weights);
+        return insertNext(latest -> {
+            GameSettings next = copy(latest);
+            next.setDrawWeights(normalized);
+            return next;
+        }, adminId);
+    }
+
+    public static final int MAX_WEIGHT = 100;
+
+    List<Integer> normalizeWeights(List<Integer> weights) {
+        if (weights == null) {
+            return null;
+        }
+        int maxNumber = gameProperties.maxNumber();
+        if (weights.size() != maxNumber) {
+            throw new BusinessException(ErrorCode.SETTINGS_INVALID, "權重要剛好 " + maxNumber + " 個");
+        }
+        if (weights.stream().anyMatch(w -> w == null || w < 0 || w > MAX_WEIGHT)) {
+            throw new BusinessException(ErrorCode.SETTINGS_INVALID, "權重要在 0～" + MAX_WEIGHT + " 之間");
+        }
+        if (weights.stream().filter(w -> w > 0).count() < 7) {
+            throw new BusinessException(ErrorCode.SETTINGS_INVALID, "至少要有 7 個號碼的權重大於 0（每期開 7 個球）");
+        }
+        return weights.stream().distinct().count() == 1 ? null : List.copyOf(weights);
+    }
+
+    private static GameSettings copy(GameSettings latest) {
+        GameSettings next = new GameSettings();
+        next.setPrizes(latest.getPrizes());
+        next.setBetting(latest.getBetting());
+        next.setBonuses(latest.getBonuses());
+        next.setDrawWeights(latest.getDrawWeights());
+        return next;
+    }
+
+    /** 新版本 = 最新版本 + 1；兩個管理員同時儲存時，後到的重新讀最新版本再試 */
+    private GameSettings insertNext(java.util.function.UnaryOperator<GameSettings> build, String adminId) {
+        for (int attempt = 1; ; attempt++) {
+            GameSettings latestVersion = reloadLatest();
+            GameSettings next = build.apply(latestVersion);
+            next.setVersion(latestVersion.getVersion() + 1);
             next.setCreatedAt(Instant.now().truncatedTo(ChronoUnit.MILLIS));
             next.setCreatedBy(adminId);
             try {

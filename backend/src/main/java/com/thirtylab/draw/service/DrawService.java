@@ -40,6 +40,7 @@ public class DrawService {
     private final DrawSchedule drawSchedule;
     private final NumberGenerator numberGenerator;
     private final GameSettingsService settingsService;
+    private final DrawOverrideService overrideService;
 
     public record TickResult(Draw opened, List<Draw> closed, List<Draw> drawn) {
     }
@@ -115,18 +116,28 @@ public class DrawService {
 
         List<Draw> drawn = new ArrayList<>();
         while (true) {
-            DrawnNumbers result = numberGenerator.draw();
+            // 先找到要開的那一期，才知道它的權重（那一期的設定版本）、有沒有指定號碼
+            Draw due = mongoTemplate.findOne(query, Draw.class);
+            if (due == null) {
+                return drawn;
+            }
+            Optional<DrawnNumbers> manual = overrideService.numbersFor(due.getDrawNo());
+            DrawnNumbers result = manual.orElseGet(() -> numberGenerator.draw(settingsFor(due).getDrawWeights()));
             Update update = new Update()
                     .set("status", DrawStatus.DRAWN)
                     .set("numbers", result.numbers())
                     .set("specialNumber", result.specialNumber())
                     .set("drawnAt", now)
                     .set("updatedAt", now);
-            Draw draw = mongoTemplate.findAndModify(query, update, FindAndModifyOptions.options().returnNew(true), Draw.class);
-            if (draw == null) {
-                return drawn;
+            if (manual.isPresent()) {
+                update.set("manualNumbers", true);
             }
-            drawn.add(draw);
+            // 條件更新：還是 CLOSED 才改（多台同時跑時只有一台會成功，另一台拿到 null 就找下一期）
+            Query exact = Query.query(Criteria.where("_id").is(due.getId()).and("status").is(DrawStatus.CLOSED));
+            Draw draw = mongoTemplate.findAndModify(exact, update, FindAndModifyOptions.options().returnNew(true), Draw.class);
+            if (draw != null) {
+                drawn.add(draw);
+            }
         }
     }
 

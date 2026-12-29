@@ -28,7 +28,8 @@ class GameRulesServiceTest {
     // rules(drawSettings, latest) 不用資料庫，DrawService / GameSettingsService 傳 null 就好
     private static GameRulesService serviceWithBalls(int maxNumber) {
         return new GameRulesService(
-                new GameProperties(Duration.ofMinutes(5), Duration.ofSeconds(15), 10, maxNumber), null, null);
+                new GameProperties(Duration.ofMinutes(5), Duration.ofSeconds(15), 10, maxNumber), null, null,
+                new com.thirtylab.draw.service.NumberGenerator(new GameProperties(Duration.ofMinutes(5), Duration.ofSeconds(15), 10, maxNumber)));
     }
 
     private static GameSettings settings(int version, PrizeTable prizes, BettingLimits betting, Bonuses bonuses) {

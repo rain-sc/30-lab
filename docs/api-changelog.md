@@ -16,6 +16,13 @@
 
 ---
 
+## 2026-12-29（開獎權重、指定開獎號碼）
+- 【修改】`GET /api/game/rules` 多了 `drawWeights: [{ number, weight, mainChance }] | null`：後台設了開獎權重時，這一期每個號碼的權重和開成正碼的機率；`null` = 等機率（預設）
+  - 【已完成】（遊戲端，同一天）規則頁加「本期開獎權重」區塊、獎級表註明機率是等機率時的值；規則的查詢改成最多 1 分鐘重新拿一次（原本整個 session 只拿一次，權重、獎金換期後看不到）
+- 【新增】`PUT /api/admin/settings/draw-weights`（`SUPER_ADMIN`）；`GameSettingsResponse` 多了 `drawWeights`
+- 【新增】`GET / PUT / DELETE /api/admin/draw-overrides`（`SUPER_ADMIN`，**只有本機 / 測試**，線上不存在）；`AdminDrawResponse` 多了 `manualNumbers`
+- 新的審計動作 `DRAW_WEIGHTS_UPDATE`、`DRAW_OVERRIDE_SET`、`DRAW_OVERRIDE_DELETE`；細節見 [admin.md「開獎權重與指定號碼」](admin.md#開獎權重與指定號碼已完成)。已匯出 `openapi.json`
+
 ## 2026-12-29（機器人也下複式、膽拖）
 - 機器人依玩家類型的比例下單式、複式、膽拖（見 [admin.md「機器人玩家」](admin.md#機器人玩家已完成)）；遊戲端、彈幕、報表的玩法佔比會開始出現機器人的複式、膽拖
 - 【修改】`GET /api/admin/bots` 的 `status.events[]` 多了 `betType`（`BET` 才有）；已匯出 `openapi.json`，後台已更新
