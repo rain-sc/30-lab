@@ -8,7 +8,6 @@ import com.thirtylab.admin.export.CsvExport.Column;
 import com.thirtylab.admin.model.AuditLog;
 import com.thirtylab.admin.service.AdminReportService;
 import com.thirtylab.admin.service.AuditLogService;
-import com.thirtylab.betting.model.Ticket;
 import com.thirtylab.betting.service.TicketQueryService;
 import com.thirtylab.common.BusinessException;
 import com.thirtylab.common.ErrorCode;
@@ -91,27 +90,27 @@ public class AdminExportService {
 
     // ===== 注單 =====
 
-    private record TicketRow(Ticket ticket, User user) {
+    private record TicketRow(TicketQueryService.ExportRow ticket, User user) {
     }
 
     private static final List<Column<TicketRow>> TICKETS = List.of(
-            Column.of("下注時間", "Placed at", r -> r.ticket().getCreatedAt()),
-            Column.of("注單 id", "Ticket ID", r -> r.ticket().getId()),
-            Column.of("玩家 id", "Player ID", r -> r.ticket().getUserId()),
+            Column.of("下注時間", "Placed at", r -> r.ticket().createdAt()),
+            Column.of("注單 id", "Ticket ID", r -> r.ticket().id()),
+            Column.of("玩家 id", "Player ID", r -> r.ticket().userId()),
             Column.of("帳號", "Username", r -> r.user() == null ? null : r.user().getUsername()),
             Column.of("暱稱", "Nickname", r -> r.user() == null ? null : r.user().getNickname()),
-            Column.of("期數", "Draw", r -> r.ticket().getDrawNo()),
-            Column.of("玩法", "Bet type", r -> r.ticket().getBetType()),
-            Column.of("注數", "Lines", r -> r.ticket().getLines() == null ? 0 : r.ticket().getLines().size()),
-            Column.of("投注額", "Stake", r -> r.ticket().getCost()),
-            Column.of("狀態", "Status", r -> r.ticket().getStatus()),
-            Column.of("獎金", "Payout", r -> r.ticket().getPayout()),
-            Column.of("結算時間", "Settled at", r -> r.ticket().getSettledAt()));
+            Column.of("期數", "Draw", r -> r.ticket().drawNo()),
+            Column.of("玩法", "Bet type", r -> r.ticket().betType()),
+            Column.of("注數", "Lines", r -> r.ticket().lineCount()),
+            Column.of("投注額", "Stake", r -> r.ticket().cost()),
+            Column.of("狀態", "Status", r -> r.ticket().status()),
+            Column.of("獎金", "Payout", r -> r.ticket().payout()),
+            Column.of("結算時間", "Settled at", r -> r.ticket().settledAt()));
 
     public ResponseEntity<byte[]> tickets(TicketQueryService.Filter filter, ZoneId zone, String lang) {
-        Limited<Ticket> tickets = ticketQueryService.export(filter, MAX);
-        Map<String, User> users = userService.byIds(tickets.rows().stream().map(Ticket::getUserId).distinct().toList());
-        List<TicketRow> rows = tickets.rows().stream().map(t -> new TicketRow(t, users.get(t.getUserId()))).toList();
+        Limited<TicketQueryService.ExportRow> tickets = ticketQueryService.export(filter, MAX);
+        Map<String, User> users = userService.byIds(tickets.rows().stream().map(TicketQueryService.ExportRow::userId).distinct().toList());
+        List<TicketRow> rows = tickets.rows().stream().map(t -> new TicketRow(t, users.get(t.userId()))).toList();
         return CsvExport.response("tickets", rows, tickets.total(), TICKETS, lang, zone);
     }
 
